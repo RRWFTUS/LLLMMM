@@ -1,0 +1,2755 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>客户跟进助手</title>
+<style>
+:root{
+  --pri:#0f766e; --bg:#f5f7f6; --ink:#14171c; --gray:#6b7280; --line:#e5e7eb;
+  --amber:#f59e0b; --red:#e5484d; --green:#16a34a;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  font-family:-apple-system,"Segoe UI","Microsoft YaHei","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC",sans-serif;
+  font-size:14px;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;
+}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit}
+input,select,textarea{font-family:inherit;font-size:13px;color:var(--ink)}
+.app{display:flex;height:100vh;overflow:hidden}
+
+/* ===== 侧栏 ===== */
+.side{width:220px;flex:none;background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:10px;padding:14px 14px;border-bottom:1px solid var(--line)}
+.brand .lg{width:34px;height:34px;flex:none;border-radius:9px;background:#e6f2f0;color:var(--pri);display:flex;align-items:center;justify-content:center}
+.brand b{display:block;font-size:15px;letter-spacing:.2px}
+.brand small{display:block;font-size:11px;color:var(--gray);margin-top:3px}
+.nav{flex:1;overflow-y:auto;padding:8px}
+.nav a{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:9px;font-size:13px;margin-bottom:2px;cursor:pointer;position:relative;white-space:nowrap}
+.nav a:hover{background:#f2f5f4}
+.nav a.on{background:var(--pri);color:#fff}
+.nav a.on .badge{background:#fff;color:var(--red)}
+.nav .badge{position:absolute;right:8px;top:50%;transform:translateY(-50%);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;line-height:18px;text-align:center}
+.side .foot{padding:10px 14px;border-top:1px solid var(--line);color:#9aa3af;font-size:11px}
+.ic{width:18px;height:18px;flex:none;display:block}
+
+/* ===== 顶栏 ===== */
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.top{height:64px;flex:none;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:0 18px}
+.top .tt{min-width:0}
+.top h1{margin:0;font-size:22px;font-weight:700;line-height:1.25}
+.top .sub{font-size:12px;color:var(--gray);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grow{flex:1}
+.search{position:relative;flex:none}
+.search input{width:250px;height:34px;border:1px solid var(--line);border-radius:8px;background:#fbfcfc;padding:0 10px;outline:none}
+.search input:focus{border-color:var(--pri);background:#fff}
+.res{position:absolute;top:39px;left:0;width:300px;max-width:60vw;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 24px rgba(16,24,40,.10);z-index:60;overflow:hidden;display:none}
+.res.show{display:block}
+.res .ri{padding:8px 11px;border-bottom:1px solid #f3f4f5;cursor:pointer;display:flex;align-items:center;gap:8px}
+.res .ri:last-child{border-bottom:0}
+.res .ri:hover{background:#f7faf9}
+.res .ri b{font-size:13px;font-weight:600}
+.res .ri .m{font-size:11.5px;color:var(--gray)}
+.res .no{padding:12px;color:var(--gray);font-size:12.5px}
+
+/* ===== 内容 ===== */
+.content{flex:1;overflow-y:auto;padding:16px 18px 28px}
+.grid{display:grid;gap:12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px}
+.pad{padding:14px}
+.cardhead{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.cardhead h3{margin:0;font-size:14.5px;font-weight:700}
+.cardhead .sp{flex:1}
+.sec{margin-bottom:12px}
+.muted{color:var(--gray)}
+.small{font-size:11.5px}
+.tiny{font-size:11px}
+.nowrap{white-space:nowrap}
+.ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nm{display:flex;align-items:center;gap:5px;min-width:0}
+
+/* 数字卡 */
+.stats{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+.stats.five{grid-template-columns:repeat(5,minmax(0,1fr))}
+.stats.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.stat{position:relative;padding:12px 13px;background:#fff;border:1px solid var(--line);border-radius:12px}
+.stat .n{font-size:12px;color:var(--gray)}
+.stat .v{font-size:28px;font-weight:700;line-height:1.15;margin-top:6px;letter-spacing:-.5px}
+.stat .s{font-size:11px;color:#9aa3af;margin-top:5px}
+.stat .ic{position:absolute;right:11px;top:11px;color:#a8b1bd}
+.stat.link{cursor:pointer}
+.stat.link:hover{border-color:#bfe0dc;background:#fcfefd}
+
+/* 标签 */
+.tag{display:inline-block;font-size:11.5px;line-height:18px;padding:0 7px;border-radius:6px;background:#f1f3f4;color:#4b5563;white-space:nowrap;vertical-align:middle}
+.tag.amber{background:#fef3c7;color:#b45309}
+.tag.red{background:#fee2e2;color:#c0363b}
+.tag.green{background:#dcfce7;color:#15803d}
+.tag.pri{background:#d9ecea;color:#0f766e}
+.tag.gray{background:#f1f2f4;color:#6b7280}
+.tag.purple{background:#ede9fe;color:#5b45b0}
+
+/* 按钮 */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:13px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:#fafbfb;border-color:#cfd8d5}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+.btn.pri:hover{background:#0d6a63;border-color:#0d6a63}
+.btn.green{background:var(--green);border-color:var(--green);color:#fff}
+.btn.green:hover{background:#128a3f;border-color:#128a3f}
+.btn.danger{color:var(--red);border-color:#f3c9cb;background:#fff}
+.btn.danger:hover{background:#fef2f2}
+.btn.solid-danger{background:var(--red);border-color:var(--red);color:#fff}
+.btn.sm{height:26px;padding:0 9px;font-size:12px;border-radius:6px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* 表格 */
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-weight:600;color:var(--gray);font-size:12px;padding:9px 10px;background:#fbfcfc;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none}
+th.nos{cursor:default}
+th .ar{color:#b9c0ca;font-size:10px;margin-left:2px}
+td{padding:9px 10px;border-bottom:1px solid #f2f3f4;vertical-align:middle}
+tbody tr:hover td{background:#fafbfb}
+tbody tr.clickable{cursor:pointer}
+td .sub2{font-size:11.5px;color:var(--gray);margin-top:2px}
+tr.sum td{background:#fbfcfc;font-weight:600}
+
+/* 进度条 / 环 */
+.pwrap{background:#eef1f0;border-radius:6px;height:8px;overflow:hidden;width:100%}
+.pfill{height:100%;background:var(--pri);border-radius:6px}
+.pfill.green{background:var(--green)}
+.ringwrap{position:relative;display:inline-flex;align-items:center;justify-content:center}
+.ringtxt{position:absolute;text-align:center;left:0;right:0}
+.ringtxt b{display:block;font-size:24px;font-weight:700;line-height:1}
+.ringtxt span{font-size:11px;color:var(--gray)}
+
+/* 柱状图 */
+.bars{display:flex;align-items:flex-end;gap:8px;height:132px;padding-top:6px}
+.barcol{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}
+.barnum{font-size:11px;color:var(--gray);margin-bottom:4px}
+.bar{width:100%;max-width:34px;border-radius:4px 4px 0 0;background:#9ad3cd}
+.barlb{font-size:10.5px;color:#9aa3af;margin-top:5px;white-space:nowrap}
+
+/* 清单行 */
+.lrow{padding:10px 14px;border-bottom:1px solid #f2f3f4;cursor:pointer}
+.lrow:last-child{border-bottom:0}
+.lrow:hover{background:#fafbfb}
+.lr1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lr1 b{font-size:13.5px}
+.lr2{font-size:11.5px;color:var(--gray);margin-top:3px;display:flex;gap:10px;flex-wrap:wrap}
+.lr3{font-size:11.5px;color:#8b93a1;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.end{margin-left:auto}
+
+/* 看板 */
+.kan{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:start}
+.kcol{background:#fff;border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;max-height:calc(100vh - 150px);min-height:200px}
+.kcol.over{border-color:var(--pri);background:#f7fcfb}
+.kcol.dragging{opacity:.55}
+.khead{padding:11px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px;flex:none}
+.khead b{font-size:13.5px}
+.khead .co{font-size:11.5px;color:var(--gray);margin-left:auto;text-align:right;white-space:nowrap}
+.kbody{overflow-y:auto;padding:9px;display:flex;flex-direction:column;gap:8px;flex:1}
+.kcard{background:#fff;border:1px solid #ebeeee;border-radius:10px;padding:9px 10px;cursor:grab;position:relative}
+.kcard:hover{border-color:#bfe0dc}
+.kcard .kn{font-size:13px;font-weight:600;display:flex;align-items:center;gap:5px}
+.kcard .k1{font-size:11.5px;color:var(--gray);margin-top:3px;display:flex;gap:8px;flex-wrap:wrap}
+.kcard .k2{margin-top:6px;display:flex;gap:4px;flex-wrap:wrap}
+.kcard .k3{margin-top:7px;display:flex;align-items:center;font-size:11.5px;color:var(--gray)}
+.kcard .k3 b{margin-left:auto;color:var(--ink);font-size:12.5px}
+.kmore{position:absolute;right:6px;top:6px;color:#c2c8d0;cursor:pointer;padding:2px}
+.kmore:hover{color:var(--ink)}
+
+/* 空状态 */
+.empty{padding:38px 10px;text-align:center;color:#9aa3af;font-size:13px}
+.empty .em{font-size:14px;color:var(--gray);margin-bottom:6px}
+
+/* 提示条 */
+.banner{display:flex;align-items:center;gap:10px;padding:9px 13px;border-radius:10px;font-size:12.5px;margin-bottom:12px;background:#fffbeb;border:1px solid #fde9b8;color:#8a5a06}
+.banner .sp{flex:1}
+.banner.gray{background:#fff;border-color:var(--line);color:var(--gray)}
+
+/* 表单 */
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12.5px;color:var(--gray);margin-bottom:5px}
+.field label .req{color:var(--red);margin-left:2px}
+.in{width:100%;height:34px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:#fff;outline:none}
+textarea.in{height:78px;padding:8px 10px;resize:vertical;line-height:1.6}
+select.in{height:34px;padding:0 6px}
+.in:focus{border-color:var(--pri)}
+.in.bad{border-color:var(--red);background:#fffafa}
+.err{color:var(--red);font-size:11.5px;margin-top:4px;min-height:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.segbtns{display:flex;gap:6px;flex-wrap:wrap}
+.seg{height:30px;padding:0 12px;border-radius:7px;border:1px solid var(--line);background:#fff;font-size:12.5px;cursor:pointer;color:#4b5563}
+.seg.on{background:var(--pri);border-color:var(--pri);color:#fff}
+
+/* 弹窗 */
+.modal{position:fixed;inset:0;z-index:100;display:none}
+.modal.show{display:block}
+.modal .mask{position:absolute;inset:0;background:rgba(17,24,32,.45)}
+.modal .mbox{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:560px;max-width:92vw;max-height:80vh;background:#fff;border-radius:12px;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(16,24,40,.18)}
+.mhead{display:flex;align-items:center;padding:13px 16px;border-bottom:1px solid var(--line);flex:none}
+.mhead h3{margin:0;font-size:15px;font-weight:700}
+.mhead .x{margin-left:auto;background:none;border:0;cursor:pointer;color:#9aa3af;padding:2px;display:flex}
+.mhead .x:hover{color:var(--ink)}
+.mbody{padding:14px 16px;overflow-y:auto;flex:1}
+.mfoot{padding:11px 16px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px;flex:none}
+.mtext{font-size:13px;line-height:1.8;color:#374151}
+
+/* 小提示 */
+.toast{position:fixed;right:20px;bottom:20px;background:#1f2937;color:#fff;font-size:12.5px;padding:9px 14px;border-radius:8px;z-index:200;opacity:0;transform:translateY(6px);transition:.18s;pointer-events:none;max-width:70vw}
+.toast.show{opacity:1;transform:none}
+.toast.red{background:#b02a2f}
+
+/* 其他 */
+.hstack{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{height:30px;padding:0 11px;border-radius:7px;border:1px solid var(--line);background:#fff;font-size:12.5px;cursor:pointer;color:#4b5563}
+.chip.on{background:#e6f2f0;border-color:#b9ddd8;color:var(--pri);font-weight:600}
+.filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:11px 14px}
+.filters select{height:32px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:0 6px;font-size:12.5px}
+.pager{display:flex;align-items:center;justify-content:flex-end;gap:6px;padding:10px 14px;color:var(--gray);font-size:12.5px}
+.timeline .tl{position:relative;padding:0 0 14px 16px;border-left:1px solid var(--line);margin-left:4px}
+.timeline .tl:last-child{border-left-color:transparent;padding-bottom:0}
+.timeline .tl:before{content:"";position:absolute;left:-4.5px;top:4px;width:8px;height:8px;border-radius:50%;background:var(--pri);opacity:.55}
+.dash{color:#b9c0ca}
+.kv{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.mini{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.mini .n{font-size:11.5px;color:var(--gray)}
+.mini .v{font-size:16px;font-weight:700;margin-top:5px}
+.stagebar{display:flex;gap:6px;flex-wrap:wrap}
+.sb{flex:1;min-width:70px;text-align:center;font-size:11.5px;color:#9aa3af;border:1px solid var(--line);border-radius:7px;padding:6px 4px;background:#fbfcfc}
+.sb.done{border-color:#8fcac3;color:var(--pri);font-weight:600;background:#f2faf9}
+.sb.gray{color:#c2c8d0;background:#f7f8f8}
+.note{width:100%;min-height:64px;border:1px dashed #dfe3e6;border-radius:9px;padding:9px 10px;font-size:13px;line-height:1.7;resize:vertical;outline:none;background:#fcfdfd}
+.note:focus{border-color:var(--pri);background:#fff}
+.flexrow{display:flex;gap:12px;align-items:flex-start}
+.col2{display:grid;grid-template-columns:2fr 1fr;gap:12px;align-items:start}
+.col2b{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+.col3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;align-items:start}
+@media (max-width:1280px){
+  .stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media (max-width:1100px){
+  .col2,.col2b,.col3{grid-template-columns:1fr}
+  .kan{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kv{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:900px){
+  .side{width:64px}
+  .brand b,.brand small,.nav a span,.side .foot{display:none}
+  .brand{padding:12px;justify-content:center}
+  .nav a{justify-content:center;padding:10px 6px}
+  .nav .badge{right:2px;top:6px;transform:none}
+  .search input{width:170px}
+  .stats,.stats.five,.stats.four{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kan{grid-template-columns:1fr}
+  .kv{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .content{padding:12px}
+  .top{padding:0 12px;gap:8px}
+  .top h1{font-size:19px}
+  .two{grid-template-columns:1fr}
+}
+@media (max-width:620px){
+  .search{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="side"></aside>
+  <div class="main">
+    <header class="top" id="top"></header>
+    <main class="content" id="content"></main>
+  </div>
+</div>
+<div class="modal" id="modal"></div>
+<div class="toast" id="toast"></div>
+<script>
+'use strict';
+
+/* ===================== 常量 ===================== */
+var STAGES = ['新客户', '初步接触', '需求确认', '报价', '谈判', '已成交', '已流失'];
+var SOURCES = ['抖音', '转介绍', '老客户', '上门', '其他'];
+var INTENTS = ['高', '中', '低'];
+var METHODS = ['电话', '微信', '上门', '其他'];
+var REASONS = ['价格没谈拢', '被同行抢单', '需求取消', '联系不上', '其他'];
+var FOLLOW_STAGES = ['初步接触', '需求确认', '报价', '谈判'];
+var DISCOUNT = {'新客户': 0.1, '初步接触': 0.2, '需求确认': 0.4, '报价': 0.6, '谈判': 0.8};
+var KEY = 'khgj_data_v1';
+var DASH = '－';
+
+var D = null;
+var UI = {
+  page: 'workbench',
+  detail: null,
+  filter: {stage: '全部', source: '全部', intent: '全部', owner: '全部', quick: ''},
+  sort: {k: '', dir: 1},
+  lp: 1,
+  month: 0,
+  search: ''
+};
+
+/* ===================== 日期工具（全部按本地年月日） ===================== */
+function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+function todayStr() {
+  var d = new Date();
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+}
+function dstr(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+function parseD(s) {
+  if (!s) return null;
+  var p = String(s).split('-');
+  if (p.length !== 3) return null;
+  var y = parseInt(p[0], 10), m = parseInt(p[1], 10), dd = parseInt(p[2], 10);
+  if (!y || !m || !dd) return null;
+  var x = new Date(y, m - 1, dd);
+  if (x.getFullYear() !== y || x.getMonth() + 1 !== m || x.getDate() !== dd) return null;
+  return x;
+}
+function addDays(s, n) {
+  var d = parseD(s);
+  if (!d) return '';
+  d.setDate(d.getDate() + n);
+  return dstr(d);
+}
+function diffDays(a, b) {
+  var x = parseD(a), y = parseD(b);
+  if (!x || !y) return 0;
+  return Math.round((x.getTime() - y.getTime()) / 86400000);
+}
+function daysInMonth(y, m) { return new Date(y, m, 0).getDate(); }
+function monthKey(s) { return s ? String(s).slice(0, 7) : ''; }
+function monthShift(key, n) {
+  var y = parseInt(key.slice(0, 4), 10), m = parseInt(key.slice(5, 7), 10);
+  var total = y * 12 + (m - 1) + n;
+  var ny = Math.floor(total / 12), nm = total % 12 + 1;
+  return ny + '-' + pad2(nm);
+}
+function monthLabel(key) {
+  return key.slice(0, 4) + ' 年 ' + parseInt(key.slice(5, 7), 10) + ' 月';
+}
+
+/* ===================== 显示工具 ===================== */
+function esc(s) {
+  return String(s === null || s === undefined ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function num(n) {
+  var s = String(Math.round(Number(n) || 0));
+  return s.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+function money(n) {
+  if (n === null || n === undefined || n === '' || isNaN(Number(n))) return DASH;
+  return '¥' + num(n);
+}
+function moneyPlain(n) {
+  if (n === null || n === undefined || n === '' || isNaN(Number(n))) return '';
+  return String(Math.round(Number(n)));
+}
+function fmtDate(s) {
+  if (!s) return DASH;
+  var d = parseD(s);
+  if (!d) return DASH;
+  var t = todayStr();
+  var df = diffDays(s, t);
+  if (df === 0) return '今天';
+  if (df === -1) return '昨天';
+  if (df === 1) return '明天';
+  var y = d.getFullYear();
+  if (y === parseInt(t.slice(0, 4), 10)) return (d.getMonth() + 1) + '月' + d.getDate() + '日';
+  return y + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日';
+}
+function fmtDateShort(s) {
+  if (!s) return DASH;
+  var d = parseD(s);
+  if (!d) return DASH;
+  return (d.getMonth() + 1) + '月' + d.getDate() + '日';
+}
+function pctText(a, b) {
+  if (!b) return DASH;
+  return Math.round(a / b * 100) + '%';
+}
+function trunc(s, n) {
+  s = String(s || '');
+  return s.length > n ? s.slice(0, n) + '…' : s;
+}
+function intentRank(v) { return v === '高' ? 0 : v === '中' ? 1 : 2; }
+
+function toast(msg, kind) {
+  var el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.className = 'toast show' + (kind === 'red' ? ' red' : '');
+  if (toast._t) clearTimeout(toast._t);
+  toast._t = setTimeout(function () { el.className = 'toast'; }, 2200);
+}
+
+/* ===================== 图标 ===================== */
+var ICONS = {
+  logo: '<circle cx="12" cy="8" r="3.6"/><path d="M4.6 20c0-3.6 3.3-6 7.4-6s7.4 2.4 7.4 6"/>',
+  grid: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/>',
+  users: '<circle cx="9" cy="8.4" r="3.2"/><path d="M3.6 19c0-3 2.6-5 5.4-5s5.4 2 5.4 5"/><circle cx="17" cy="8.8" r="2.4"/><path d="M16 19c0-2.4 1-3.8 3-3.8"/>',
+  bell: '<path d="M6 9a6 6 0 0 1 12 0v3.2l1.8 3.2H4.2L6 12.2z"/><path d="M9.8 19a2.2 2.2 0 0 0 4.4 0"/><path d="M2.6 8a9.4 9.4 0 0 1 1.6-3"/><path d="M21.4 8a9.4 9.4 0 0 0-1.6-3"/>',
+  kanban: '<rect x="3.4" y="4" width="5" height="16" rx="1.4"/><rect x="9.5" y="4" width="5" height="11" rx="1.4"/><rect x="15.6" y="4" width="5" height="7.5" rx="1.4"/>',
+  chart: '<path d="M4.4 20V13"/><path d="M12 20V6"/><path d="M19.6 20v-4.6"/><path d="M2.6 20h18.8"/>',
+  money: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7.4 10.5l2.6 3 2.6-3"/><path d="M10 13.5v2.4"/><path d="M8.4 15h3.2"/>',
+  review: '<path d="M3.6 16.6l4.6-5 3.6 3.2 4-6.6"/><path d="M3.6 20.4h16.8"/><circle cx="8.2" cy="11.6" r="1.1"/><circle cx="12.2" cy="14.8" r="1.1"/>',
+  lost: '<circle cx="12" cy="12" r="7.6"/><path d="M9.4 9.4l5.2 5.2"/><path d="M14.6 9.4l-5.2 5.2"/>',
+  target: '<circle cx="12" cy="12" r="7.6"/><circle cx="12" cy="12" r="3.4"/><circle cx="12" cy="12" r="1"/>',
+  data: '<ellipse cx="12" cy="6.4" rx="7" ry="2.6"/><path d="M5 6.4v11.2c0 1.5 3.1 2.6 7 2.6s7-1.1 7-2.6V6.4"/>',
+  search: '<circle cx="10.6" cy="10.6" r="6.2"/><path d="M15.2 15.2l4 4"/>',
+  plus: '<path d="M12 5v14"/><path d="M5 12h14"/>',
+  close: '<path d="M6.4 6.4l11.2 11.2"/><path d="M17.6 6.4l-11.2 11.2"/>',
+  left: '<path d="M14.6 6.4L8 12l6.6 5.6"/>',
+  copy: '<rect x="8" y="8" width="11" height="11" rx="2"/><path d="M5 15.6V6.4a1.4 1.4 0 0 1 1.4-1.4H14"/>',
+  back: '<path d="M10 5L4.6 12 10 19"/><path d="M4.6 12h14.8"/>',
+  down: '<path d="M12 4v12"/><path d="M7.4 11.6L12 16.4l4.6-4.8"/>',
+  up: '<path d="M12 16.6V4.4"/><path d="M7.4 9l4.6-4.6 4.6 4.6"/>',
+  dots: '<circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/>'
+};
+function icon(n, cls) {
+  return '<svg class="ic ' + (cls || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+    'stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + (ICONS[n] || '') + '</svg>';
+}
+function tag(text, color) {
+  return '<span class="tag ' + (color || '') + '">' + esc(text) + '</span>';
+}
+function stageTag(s) {
+  var c = s === '已成交' ? 'green' : s === '已流失' ? 'red' : s === '谈判' || s === '报价' ? 'amber' : s === '新客户' ? 'gray' : 'pri';
+  return tag(s, c);
+}
+function intentTag(v) {
+  var c = v === '高' ? 'green' : v === '中' ? 'amber' : 'gray';
+  return tag(v + '意向', c);
+}
+
+/* ===================== 客户字段 ===================== */
+function lastFollow(c) {
+  var d = '';
+  (c.followups || []).forEach(function (f) { if (!d || f.date > d) d = f.date; });
+  return d;
+}
+function lastContact(c) { return lastFollow(c) || c.created || ''; }
+function paidOf(c) {
+  var s = 0;
+  (c.payments || []).forEach(function (p) { s += Number(p.amount) || 0; });
+  return s;
+}
+function dealAmt(c) { return c.deal && c.deal.amount ? Number(c.deal.amount) : 0; }
+function pendingOf(c) { return Math.max(0, dealAmt(c) - paidOf(c)); }
+function isActive(c) { return c.stage !== '已成交' && c.stage !== '已流失'; }
+
+/* 默认排序：逾期最前（久的最前），其次今天，再按下次跟进近到远，没日期的最后 */
+function cmpDefault(a, b, t) {
+  function grp(c) {
+    if (!c.nextDate) return 3;
+    var d = diffDays(t, c.nextDate);
+    if (d > 0) return 0;
+    if (d === 0) return 1;
+    return 2;
+  }
+  var ga = grp(a), gb = grp(b);
+  if (ga !== gb) return ga - gb;
+  if (ga === 0) {
+    var da = diffDays(t, a.nextDate), db = diffDays(t, b.nextDate);
+    if (da !== db) return db - da;
+  } else if (ga === 1) {
+    var ia = intentRank(a.intent), ib = intentRank(b.intent);
+    if (ia !== ib) return ia - ib;
+  } else if (ga === 2) {
+    if (a.nextDate !== b.nextDate) return a.nextDate < b.nextDate ? -1 : 1;
+    var ja = intentRank(a.intent), jb = intentRank(b.intent);
+    if (ja !== jb) return ja - jb;
+  } else {
+    var sa = diffDays(t, lastContact(a)), sb = diffDays(t, lastContact(b));
+    if (sa !== sb) return sb - sa;
+  }
+  return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
+}
+
+/* ===================== 总账：所有数字只从这算 ===================== */
+function calcAll() {
+  var t = todayStr();
+  var cs = D.customers;
+  var o = {t: t};
+  o.total = cs.length;
+  o.won = cs.filter(function (c) { return c.stage === '已成交'; });
+  o.lostList = cs.filter(function (c) { return c.stage === '已流失'; });
+  o.activeC = cs.filter(isActive);
+  o.wonCnt = o.won.length;
+  o.lostCnt = o.lostList.length;
+
+  o.todayList = o.activeC.filter(function (c) { return c.nextDate === t; }).sort(function (a, b) { return intentRank(a.intent) - intentRank(b.intent); });
+  o.overdue = o.activeC.filter(function (c) { return c.nextDate && c.nextDate !== t && diffDays(t, c.nextDate) > 0; })
+    .sort(function (a, b) { return diffDays(t, b.nextDate) - diffDays(t, a.nextDate); });
+  o.future = o.activeC.filter(function (c) {
+    if (!c.nextDate) return false;
+    var d = diffDays(c.nextDate, t);
+    return d > 0 && d <= 3;
+  }).sort(function (a, b) {
+    if (a.nextDate !== b.nextDate) return a.nextDate < b.nextDate ? -1 : 1;
+    return intentRank(a.intent) - intentRank(b.intent);
+  });
+  o.silent = o.activeC.filter(function (c) {
+    if (c.nextDate) return false;
+    return diffDays(t, lastContact(c)) >= 14;
+  }).sort(function (a, b) { return diffDays(t, lastContact(b)) - diffDays(t, lastContact(a)); });
+
+  o.following = cs.filter(function (c) { return FOLLOW_STAGES.indexOf(c.stage) >= 0; }).length;
+
+  o.expected = Math.round(o.activeC.reduce(function (s, c) {
+    return s + (Number(c.amount) || 0) * (DISCOUNT[c.stage] || 0);
+  }, 0));
+
+  o.totalDeal = 0; o.monthDeal = 0; o.monthWonCnt = 0;
+  var mk = t.slice(0, 7);
+  o.won.forEach(function (c) {
+    var a = dealAmt(c);
+    o.totalDeal += a;
+    if (c.deal && monthKey(c.deal.date) === mk) { o.monthDeal += a; o.monthWonCnt++; }
+  });
+
+  o.paid = 0; o.pending = 0;
+  o.won.forEach(function (c) { o.paid += paidOf(c); o.pending += pendingOf(c); });
+  o.colRate = o.totalDeal > 0 ? Math.round(o.paid / o.totalDeal * 100) : null;
+
+  o.needCollect = o.won.filter(function (c) {
+    return c.deal && diffDays(t, c.deal.date) > 30 && pendingOf(c) > 0;
+  }).sort(function (a, b) {
+    return (diffDays(t, b.deal.date) - 30) - (diffDays(t, a.deal.date) - 30);
+  });
+  o.overdueAmt = o.needCollect.reduce(function (s, c) { return s + pendingOf(c); }, 0);
+
+  o.closeRate = o.total > 0 ? Math.round(o.wonCnt / o.total * 100) : null;
+
+  /* 今天的进度 */
+  var doneIds = {};
+  cs.forEach(function (c) {
+    (c.followups || []).forEach(function (f) { if (f.date === t && f.due) doneIds[c.id] = 1; });
+  });
+  o.doneCnt = Object.keys(doneIds).length;
+  o.todoCnt = o.todayList.length + o.overdue.length;
+  o.progTotal = o.doneCnt + o.todoCnt;
+  o.progPct = o.progTotal > 0 ? Math.round(o.doneCnt / o.progTotal * 100) : null;
+
+  o.monthNew = cs.filter(function (c) { return monthKey(c.created) === mk; }).length;
+  o.monthLost = o.lostList.filter(function (c) { return c.lost && monthKey(c.lost.date) === mk; });
+  o.monthLostAmt = o.monthLost.reduce(function (s, c) { return s + (Number(c.lost.amount) || 0); }, 0);
+
+  o.todayFollows = [];
+  for (var i = 6; i >= 0; i--) {
+    var day = addDays(t, -i);
+    var cnt = 0;
+    cs.forEach(function (c) { (c.followups || []).forEach(function (f) { if (f.date === day) cnt++; }); });
+    o.todayFollows.push({date: day, cnt: cnt, isToday: i === 0, label: i === 0 ? '今天' : (parseD(day).getMonth() + 1) + '/' + parseD(day).getDate()});
+  }
+
+  o.sourceStat = SOURCES.map(function (s) {
+    var n = cs.filter(function (c) { return c.source === s; }).length;
+    var w = cs.filter(function (c) { return c.source === s && c.stage === '已成交'; }).length;
+    var amt = cs.filter(function (c) { return c.source === s && c.stage === '已成交'; }).reduce(function (x, c) { return x + dealAmt(c); }, 0);
+    return {name: s, n: n, won: w, amt: amt, rate: n ? Math.round(w / n * 100) : null};
+  }).sort(function (a, b) { return b.n - a.n; });
+
+  return o;
+}
+
+/* ===================== 存储 ===================== */
+function normalizeCustomer(c, idx) {
+  var out = {};
+  out.id = c.id || '';
+  out.name = String(c.name || '');
+  out.contact = String(c.contact || '');
+  out.phone = String(c.phone || '');
+  out.source = SOURCES.indexOf(c.source) >= 0 ? c.source : '其他';
+  out.owner = String(c.owner || '');
+  out.intent = INTENTS.indexOf(c.intent) >= 0 ? c.intent : '中';
+  out.stage = STAGES.indexOf(c.stage) >= 0 ? c.stage : '新客户';
+  out.amount = (c.amount === null || c.amount === undefined || c.amount === '' || isNaN(Number(c.amount))) ? null : Math.max(0, Math.round(Number(c.amount)));
+  out.nextDate = c.nextDate && parseD(c.nextDate) ? c.nextDate : '';
+  out.note = String(c.note || '');
+  out.created = c.created && parseD(c.created) ? c.created : todayStr();
+  out.followups = Array.isArray(c.followups) ? c.followups.map(function (f) {
+    return {
+      date: f.date && parseD(f.date) ? f.date : todayStr(),
+      method: METHODS.indexOf(f.method) >= 0 ? f.method : '电话',
+      content: String(f.content || ''),
+      next: f.next && parseD(f.next) ? f.next : '',
+      due: !!f.due
+    };
+  }) : [];
+  out.deal = c.deal && Number(c.deal.amount) ? {
+    amount: Math.max(0, Math.round(Number(c.deal.amount))),
+    date: c.deal.date && parseD(c.deal.date) ? c.deal.date : todayStr(),
+    note: String(c.deal.note || '')
+  } : null;
+  out.payments = Array.isArray(c.payments) ? c.payments.filter(function (p) {
+    return p && Number(p.amount) > 0;
+  }).map(function (p) {
+    return {date: p.date && parseD(p.date) ? p.date : todayStr(), amount: Math.round(Number(p.amount))};
+  }) : [];
+  out.lost = c.lost && REASONS.indexOf(c.lost.reason) >= 0 ? {
+    reason: c.lost.reason,
+    amount: (c.lost.amount === null || c.lost.amount === undefined || isNaN(Number(c.lost.amount))) ? 0 : Math.max(0, Math.round(Number(c.lost.amount))),
+    date: c.lost.date && parseD(c.lost.date) ? c.lost.date : todayStr(),
+    note: String(c.lost.note || '')
+  } : null;
+  if (!out.id) out.id = 'C' + pad3(idx + 1);
+  return out;
+}
+function normalize(raw) {
+  var o = {};
+  o.version = 1;
+  o.customers = Array.isArray(raw.customers) ? raw.customers.map(normalizeCustomer) : [];
+  o.targets = {};
+  if (raw.targets && typeof raw.targets === 'object') {
+    Object.keys(raw.targets).forEach(function (k) {
+      if (/^\d{4}-\d{2}$/.test(k) && Number(raw.targets[k]) > 0) o.targets[k] = Math.round(Number(raw.targets[k]));
+    });
+  }
+  o.seq = Number(raw.seq) || 1;
+  var maxId = 0;
+  o.customers.forEach(function (c) {
+    var m = /^C(\d+)$/.exec(c.id);
+    if (m) maxId = Math.max(maxId, parseInt(m[1], 10));
+  });
+  o.seq = Math.max(o.seq, maxId + 1);
+  o.lastBackup = raw.lastBackup && parseD(String(raw.lastBackup).slice(0, 10)) ? String(raw.lastBackup) : '';
+  o.demo = !!raw.demo;
+  return o;
+}
+function pad3(n) { n = Number(n) || 0; return (n < 100 ? (n < 10 ? '00' : '0') : '') + n; }
+
+function save() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(D));
+    return true;
+  } catch (e) {
+    toast('保存失败，请先到数据管理导出备份', 'red');
+    return false;
+  }
+}
+
+function loadAll() {
+  var raw = null;
+  try { raw = localStorage.getItem(KEY); } catch (e) { raw = null; }
+  if (!raw) {
+    D = demoData();
+    D.demo = true;
+    save();
+    return;
+  }
+  try {
+    var o = JSON.parse(raw);
+    if (!o || !Array.isArray(o.customers)) throw new Error('bad');
+    D = normalize(o);
+  } catch (e) {
+    try { localStorage.setItem(KEY + '_broken_' + Date.now(), raw); } catch (_) {}
+    D = demoData();
+    D.demo = true;
+    UI.broken = true;
+  }
+}
+/* ===================== 演示数据（日期全部按打开当天推算） ===================== */
+function demoData() {
+  var t = todayStr();
+  function d(n) { return addDays(t, n); }
+  var dayN = parseInt(t.slice(8, 10), 10);
+  var mStart = t.slice(0, 7) + '-01';
+  var dm1 = dayN >= 6 ? d(-5) : mStart;
+  var dm2 = dayN >= 12 ? d(-11) : mStart;
+  var dm3 = dayN >= 18 ? d(-17) : mStart;
+  function f(off, method, content, noff, due) {
+    return {date: d(off), method: method, content: content, next: (noff === null ? '' : d(noff)), due: !!due};
+  }
+  function C(o) {
+    return {
+      id: o.id, name: o.name, contact: o.contact, phone: o.phone, source: o.source, owner: o.owner,
+      intent: o.intent, stage: o.stage, amount: o.amount, nextDate: o.next === null ? '' : d(o.next),
+      note: o.note || '', created: d(o.created), followups: o.fus || [],
+      deal: o.deal || null, payments: o.pay || [], lost: o.lost || null
+    };
+  }
+
+  var cs = [
+    C({
+      id: 'C001', name: '老城火锅店', contact: '白老板', phone: '138****1234', source: '抖音', owner: '我',
+      intent: '高', stage: '谈判', amount: 120000, next: -14, created: -96,
+      note: '老板比较在意价格，合伙人有决定权，下次带上两档套餐。',
+      fus: [
+        f(-58, '电话', '第一次打电话，老板说店里正忙，让下周再联系。', -50),
+        f(-40, '上门', '去店里聊了半小时，对会员短信这块有兴趣，说要和合伙人商量。', -30),
+        f(-24, '微信', '把方案和报价单发过去了，他说合伙人觉得贵。', -20),
+        f(-20, '电话', '合伙人嫌贵，我说套餐可以调整，约了下周再谈。', -14)
+      ]
+    }),
+    C({
+      id: 'C002', name: '悦美美甲店', contact: '李姐', phone: '139****5566', source: '转介绍', owner: '小王',
+      intent: '中', stage: '报价', amount: 36000, next: -6, created: -52,
+      note: '店里三个员工，想做老客回访活动。',
+      fus: [
+        f(-30, '微信', '朋友介绍加的微信，先发了资料和案例。', -20),
+        f(-18, '电话', '问了店里几个人、想做哪类活动，她说想做老客回访。', -10),
+        f(-9, '上门', '现场看了店里，谈了活动方案，答应出报价。', -6)
+      ]
+    }),
+    C({
+      id: 'C003', name: '向阳幼儿园', contact: '王园长', phone: '137****8899', source: '老客户', owner: '我',
+      intent: '高', stage: '需求确认', amount: 48000, next: -5, created: -40,
+      note: '园长想给家长做通知服务，开学前要定。',
+      fus: [
+        f(-25, '电话', '园长想给家长做通知服务，问能不能批量发。', -15),
+        f(-13, '上门', '和园长过了需求，重点是家长群通知和缴费提醒。', -5)
+      ]
+    }),
+    C({
+      id: 'C004', name: '城东五金超市', contact: '赵老板', phone: '135****2233', source: '上门', owner: '小王',
+      intent: '中', stage: '初步接触', amount: 15000, next: -2, created: -12,
+      note: '路过进店留了名片，老板说可以考虑。',
+      fus: [
+        f(-6, '电话', '路过进店留了名片，老板说可以考虑，让我过几天打。', -2)
+      ]
+    }),
+    C({
+      id: 'C005', name: '金彩广告图文店', contact: '陈老板', phone: '136****7788', source: '抖音', owner: '我',
+      intent: '高', stage: '谈判', amount: 88000, next: 0, created: -70,
+      note: '今天必须回访，他说这周给答复。',
+      fus: [
+        f(-45, '微信', '抖音私信来的，聊了图文店接单和客户管理的事。', -35),
+        f(-33, '上门', '去店里看了设备，谈了系统对接的可能性。', -20),
+        f(-12, '电话', '价格谈到八成，他还在犹豫，说要看同行怎么弄。', -5),
+        f(-2, '微信', '发了合同草稿，他说这两天给答复。', 0)
+      ]
+    }),
+    C({
+      id: 'C006', name: '星河少儿舞蹈班', contact: '周老师', phone: '138****4455', source: '抖音', owner: '小王',
+      intent: '中', stage: '报价', amount: 42000, next: 0, created: -38,
+      note: '今天下午要去一趟，顺便看场地。',
+      fus: [
+        f(-20, '微信', '抖音看到我们的案例，主动来问价格。', -10),
+        f(-8, '电话', '报了价，她说要对比一下同行。', 0),
+        f(-1, '微信', '提醒今天下午过去看场地，她说在。', 0)
+      ]
+    }),
+    C({
+      id: 'C007', name: '甜心烘焙坊', contact: '小敏', phone: '139****9911', source: '其他', owner: '我',
+      intent: '低', stage: '需求确认', amount: 26000, next: 0, created: -30,
+      note: '新店，预算有限，先做简单的会员登记。',
+      fus: [
+        f(-16, '上门', '店刚开，想做个简单的会员登记，预算不多。', -6),
+        f(-3, '微信', '把需求清单发过去了，等她确认。', 0)
+      ]
+    }),
+    C({
+      id: 'C008', name: '老马家常菜', contact: '马老板', phone: '133****6677', source: '其他', owner: '我',
+      intent: '低', stage: '初步接触', amount: 12000, next: 1, created: -18,
+      note: '',
+      fus: [
+        f(-8, '电话', '朋友推荐，先电话聊了几句，他说可以见一面。', 1),
+        f(-1, '微信', '约好明天上午去店里坐坐。', 1)
+      ]
+    }),
+    C({
+      id: 'C009', name: '恒信建材门市', contact: '孙经理', phone: '130****1122', source: '上门', owner: '小王',
+      intent: '中', stage: '初步接触', amount: 30000, next: 2, created: -25,
+      note: '',
+      fus: [
+        f(-14, '上门', '上门拜访，留了资料，他说先看看。', 2),
+        f(-6, '电话', '他说在忙，让过几天再打。', 2)
+      ]
+    }),
+    C({
+      id: 'C010', name: '晨光文具店', contact: '吴老板', phone: '131****3344', source: '抖音', owner: '小王',
+      intent: '低', stage: '新客户', amount: 8000, next: 3, created: -9,
+      note: '抖音评论区留的线索，还没联系过。',
+      fus: []
+    }),
+    C({
+      id: 'C011', name: '宏图印刷厂', contact: '郑厂长', phone: '132****5566', source: '其他', owner: '我',
+      intent: '中', stage: '新客户', amount: 18000, next: 2, created: -7,
+      note: '老同学介绍的，先约个时间上门。',
+      fus: []
+    }),
+    C({
+      id: 'C012', name: '顺达汽修厂', contact: '胡师傅', phone: '137****2288', source: '转介绍', owner: '小王',
+      intent: '中', stage: '报价', amount: 26000, next: 4, created: -48,
+      note: '',
+      fus: [
+        f(-26, '电话', '同行介绍，问了修车客户登记的事。', -14),
+        f(-14, '上门', '去厂里看了，师傅们都说手工记账太乱。', -4),
+        f(0, '电话', '今天把报价单重新发了一遍，他说再算算，约四天后回复。', 4, true)
+      ]
+    }),
+    C({
+      id: 'C013', name: '蓝湾理发店', contact: '阿凯', phone: '135****4433', source: '老客户', owner: '我',
+      intent: '低', stage: '需求确认', amount: 22000, next: 5, created: -35,
+      note: '',
+      fus: [
+        f(-21, '微信', '之前合作过，问他要不要做会员管理。', -10),
+        f(-10, '电话', '他说周末最忙，让我工作日再联系。', -2),
+        f(0, '微信', '今天问了他店里客流情况，说周末忙，约五天后细聊。', 5, true)
+      ]
+    }),
+    C({
+      id: 'C014', name: '好运来烟酒行', contact: '冯老板', phone: '139****0099', source: '其他', owner: '我',
+      intent: '中', stage: '初步接触', amount: 36000, next: null, created: -60,
+      note: '',
+      fus: [
+        f(-35, '上门', '上门聊了一次，他对送货提醒有兴趣。', -28),
+        f(-16, '电话', '他说最近忙，回头联系我，之后就一直没约上。', null)
+      ]
+    }),
+    C({
+      id: 'C015', name: '玉泉洗车行', contact: '小杜', phone: '138****7766', source: '其他', owner: '小王',
+      intent: '低', stage: '新客户', amount: 9000, next: null, created: -20,
+      note: '朋友给的号码，一直没打通过。',
+      fus: []
+    }),
+
+    /* ---- 已成交 6 位 ---- */
+    C({
+      id: 'C016', name: '万家乐超市', contact: '刘店长', phone: '136****0011', source: '抖音', owner: '我',
+      intent: '高', stage: '已成交', amount: 42000, next: null, created: -80,
+      note: '月底前上线，先做会员。',
+      fus: [
+        f(-40, '电话', '抖音来的线索，店长想解决会员登记的问题。', -30),
+        f(-20, '上门', '去店里看了收银台，谈了两套方案。', -12),
+        f(-8, '微信', '合同发过去，店长确认了。', -6)
+      ],
+      deal: {amount: 42000, date: dm1, note: '月底前上线，先做会员'},
+      pay: [{date: dm1, amount: 42000}]
+    }),
+    C({
+      id: 'C017', name: '红叶服装店', contact: '张姐', phone: '137****3322', source: '抖音', owner: '小王',
+      intent: '中', stage: '已成交', amount: 28000, next: null, created: -66,
+      note: '先付了定金，尾款还没收。',
+      fus: [
+        f(-30, '微信', '抖音咨询，问能不能做老客提醒。', -20),
+        f(-16, '上门', '到店里谈了款式上新提醒的玩法。', -12)
+      ],
+      deal: {amount: 28000, date: dm2, note: '先上线，尾款月底结'},
+      pay: []
+    }),
+    C({
+      id: 'C018', name: '康健药房', contact: '何药师', phone: '139****5544', source: '老客户', owner: '我',
+      intent: '高', stage: '已成交', amount: 20000, next: null, created: -58,
+      note: '',
+      fus: [
+        f(-26, '电话', '老客户，想给慢病会员做用药提醒。', -18),
+        f(-18, '上门', '现场定了方案，当天签的。', -18)
+      ],
+      deal: {amount: 20000, date: dm3, note: '当天签单'},
+      pay: []
+    }),
+    C({
+      id: 'C019', name: '宏达物流公司', contact: '老陈', phone: '133****8899', source: '转介绍', owner: '我',
+      intent: '高', stage: '已成交', amount: 120000, next: null, created: -120,
+      note: '老客户介绍，合同分两期。',
+      fus: [
+        f(-70, '电话', '老客户介绍，问了发货通知的事。', -55),
+        f(-55, '上门', '去公司谈了对接方案，负责人很认可。', -45)
+      ],
+      deal: {amount: 120000, date: d(-45), note: '合同分两期，尾款拖了'},
+      pay: [{date: d(-30), amount: 60000}]
+    }),
+    C({
+      id: 'C020', name: '世纪通讯手机店', contact: '小林', phone: '130****2211', source: '老客户', owner: '小王',
+      intent: '中', stage: '已成交', amount: 60000, next: null, created: -110,
+      note: '',
+      fus: [
+        f(-60, '微信', '想给买手机的客户做回访。', -48),
+        f(-48, '上门', '谈好了，签了合同。', -40)
+      ],
+      deal: {amount: 60000, date: d(-40), note: '分期付款，还差四万'},
+      pay: [{date: d(-20), amount: 20000}]
+    }),
+    C({
+      id: 'C021', name: '春晖花店', contact: '芳姐', phone: '131****6677', source: '上门', owner: '我',
+      intent: '中', stage: '已成交', amount: 15000, next: null, created: -150,
+      note: '已经结清，可以问转介绍。',
+      fus: [
+        f(-80, '上门', '扫街时进去聊的，她对节日提醒有兴趣。', -72),
+        f(-72, '电话', '报了价，她同意先做一年。', -70)
+      ],
+      deal: {amount: 15000, date: d(-70), note: '一年服务，已结清'},
+      pay: [{date: d(-68), amount: 10000}, {date: d(-50), amount: 5000}]
+    }),
+
+    /* ---- 已流失 6 位 ---- */
+    C({
+      id: 'C022', name: '建设路烧烤店', contact: '大勇', phone: '135****9933', source: '抖音', owner: '小王',
+      intent: '中', stage: '已流失', amount: 48000, next: null, created: -90,
+      note: '',
+      fus: [
+        f(-60, '微信', '抖音上加的，问了做会员的事。', -48),
+        f(-40, '电话', '报了价，他说再看看。', -28)
+      ],
+      lost: {reason: '价格没谈拢', amount: 48000, date: d(-20), note: '报价比同行高了两成，下次先问预算。'}
+    }),
+    C({
+      id: 'C023', name: '育才辅导班', contact: '徐老师', phone: '137****1177', source: '转介绍', owner: '我',
+      intent: '高', stage: '已流失', amount: 36000, next: null, created: -100,
+      note: '',
+      fus: [
+        f(-55, '电话', '转介绍来的，问家长通知的事。', -45),
+        f(-45, '上门', '谈了需求，说预算有限。', -35)
+      ],
+      lost: {reason: '价格没谈拢', amount: 36000, date: d(-35), note: '对方预算只有两万，下次先分层报价。'}
+    }),
+    C({
+      id: 'C024', name: '阳光洗衣店', contact: '王姐', phone: '138****2288', source: '上门', owner: '小王',
+      intent: '低', stage: '已流失', amount: 24000, next: null, created: -45,
+      note: '',
+      fus: [
+        f(-30, '上门', '上门聊了一次，说先看看别家。', -20),
+        f(-20, '电话', '还是嫌贵，最后没成。', null)
+      ],
+      lost: {reason: '价格没谈拢', amount: 24000, date: d(-12), note: ''}
+    }),
+    C({
+      id: 'C025', name: '东升电动车行', contact: '老宋', phone: '136****5599', source: '转介绍', owner: '我',
+      intent: '中', stage: '已流失', amount: 52000, next: null, created: -70,
+      note: '',
+      fus: [
+        f(-40, '电话', '问了客户回访的事，说要和店长商量。', -30),
+        f(-30, '上门', '谈了方案，说等答复。', -20),
+        f(-20, '微信', '一直没回，后来才知道签了别家。', null)
+      ],
+      lost: {reason: '被同行抢单', amount: 52000, date: d(-8), note: '同行给了账期，我们没有，下次提前谈付款方式。'}
+    }),
+    C({
+      id: 'C026', name: '快乐宝贝玩具店', contact: '丽丽', phone: '139****3366', source: '抖音', owner: '小王',
+      intent: '低', stage: '已流失', amount: 18000, next: null, created: -80,
+      note: '店已经转出去了。',
+      fus: [
+        f(-62, '微信', '抖音留言咨询，加了微信。', -55),
+        f(-55, '电话', '聊了两次，她说要考虑。', -50)
+      ],
+      lost: {reason: '需求取消', amount: 18000, date: d(-50), note: '店转出去了，人还留着微信。'}
+    }),
+    C({
+      id: 'C027', name: '老街茶叶店', contact: '秦老板', phone: '132****7700', source: '其他', owner: '我',
+      intent: '中', stage: '已流失', amount: 12000, next: null, created: -60,
+      note: '',
+      fus: [
+        f(-45, '电话', '打通过一次，说有空再聊。', -38),
+        f(-38, '电话', '之后就一直关机，联系不上。', null)
+      ],
+      lost: {reason: '联系不上', amount: 12000, date: d(-28), note: ''}
+    })
+  ];
+
+  var targets = {};
+  targets[t.slice(0, 7)] = 300000;
+
+  return {
+    version: 1,
+    customers: cs,
+    targets: targets,
+    seq: 28,
+    lastBackup: '',
+    demo: true
+  };
+}
+/* ===================== 通用界面块 ===================== */
+var PAGES = {
+  workbench: ['工作台', '今天该跟谁、谁逾期了，一眼看清'],
+  list: ['客户列表', '所有客户都在这，能搜能筛'],
+  remind: ['跟进提醒', '逾期、今天、未来三天，一条不漏'],
+  board: ['客户看板', '拖一下卡片就改状态'],
+  deals: ['成交统计', '成交了多少、谁签的，一眼看清'],
+  pay: ['回款台账', '签了多少、收了多少、谁该催了'],
+  review: ['分析复盘', '客户卡在哪一步、钱在哪一步'],
+  lost: ['丢单复盘', '丢了多少、为什么丢、下次别再丢'],
+  target: ['销售目标', '这个月要做多少、做到哪了、还差多少'],
+  data: ['数据管理', '备份、恢复、清空都在这']
+};
+var NAV = [
+  ['workbench', '工作台', 'grid'],
+  ['list', '客户列表', 'users'],
+  ['remind', '跟进提醒', 'bell'],
+  ['board', '客户看板', 'kanban'],
+  ['deals', '成交统计', 'chart'],
+  ['pay', '回款台账', 'money'],
+  ['review', '分析复盘', 'review'],
+  ['lost', '丢单复盘', 'lost'],
+  ['target', '销售目标', 'target'],
+  ['data', '数据管理', 'data']
+];
+
+function ringSVG(pct, size, stroke) {
+  size = size || 104; stroke = stroke || 9;
+  var r = (size - stroke) / 2 - 1;
+  var c = 2 * Math.PI * r;
+  var p = Math.max(0, Math.min(100, Number(pct) || 0));
+  var off = c * (1 - p / 100);
+  return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '">' +
+    '<circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="#e9edec" stroke-width="' + stroke + '"/>' +
+    '<circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="#0f766e" stroke-width="' + stroke + '" ' +
+    'stroke-dasharray="' + c.toFixed(1) + '" stroke-dashoffset="' + off.toFixed(1) + '" transform="rotate(-90 ' + size / 2 + ' ' + size / 2 + ')"/></svg>';
+}
+function ringBox(pct, size, line2) {
+  var shown = pct === null ? DASH : pct + '%';
+  return '<div class="ringwrap" style="width:' + size + 'px;height:' + size + 'px">' + ringSVG(pct, size) +
+    '<div class="ringtxt"><b>' + shown + '</b>' + (line2 ? '<span>' + line2 + '</span>' : '') + '</div></div>';
+}
+function barChart(data) {
+  var max = 1;
+  data.forEach(function (d) { if (d.cnt > max) max = d.cnt; });
+  var H = 96;
+  var out = '<div class="bars">';
+  data.forEach(function (d) {
+    var hh = d.cnt > 0 ? Math.max(8, Math.round(d.cnt / max * H)) : 3;
+    out += '<div class="barcol"><div class="barnum">' + d.cnt + '</div>' +
+      '<div class="bar" style="height:' + hh + 'px;background:' + (d.isToday ? '#0f766e' : '#a5d6d1') + '"></div>' +
+      '<div class="barlb">' + d.label + '</div></div>';
+  });
+  return out + '</div>';
+}
+function hbar(widthPct, color) {
+  return '<div class="pwrap" style="height:9px"><div class="pfill" style="width:' + Math.max(0, Math.min(100, widthPct)) + '%;background:' + (color || '#0f766e') + '"></div></div>';
+}
+function emptyBox(main, sub) {
+  return '<div class="empty"><div class="em">' + esc(main) + '</div>' + (sub ? '<div class="small">' + esc(sub) + '</div>' : '') + '</div>';
+}
+
+/* ===================== 侧栏 / 顶栏 ===================== */
+function renderSide() {
+  var s = calcAll();
+  var badge = {
+    remind: s.todayList.length + s.overdue.length,
+    pay: s.needCollect.length
+  };
+  var activeNav = UI.page === 'detail' ? 'list' : UI.page;
+  var h = '<div class="brand"><div class="lg">' + icon('logo') + '</div><div><b>客户跟进助手</b><small>客户・跟进・回款</small></div></div>';
+  h += '<nav class="nav">';
+  NAV.forEach(function (n) {
+    var b = badge[n[0]] || 0;
+    h += '<a class="' + (activeNav === n[0] ? 'on' : '') + '" data-act="go" data-page="' + n[0] + '" title="' + n[1] + '">' +
+      icon(n[2]) + '<span>' + n[1] + '</span>' + (b > 0 ? '<i class="badge">' + b + '</i>' : '') + '</a>';
+  });
+  h += '</nav><div class="foot">数据存本机・不上传</div>';
+  document.getElementById('side').innerHTML = h;
+}
+
+function renderTop() {
+  var t = UI.page === 'detail' ? ['客户详情', '这位客户的资料、跟进、成交和回款'] : PAGES[UI.page];
+  var h = '<div class="tt"><h1>' + t[0] + '</h1><div class="sub">' + t[1] + '</div></div><div class="grow"></div>';
+  h += '<div class="search"><input id="q" type="text" autocomplete="off" placeholder="搜索客户 / 联系人 / 手机号" value="' + esc(UI.search) + '"><div class="res" id="res"></div></div>';
+  h += '<button class="btn pri" data-act="addCust">' + icon('plus') + '新增客户</button>';
+  document.getElementById('top').innerHTML = h;
+  if (UI.search) doSearch();
+}
+
+function doSearch() {
+  var q = (document.getElementById('q') || {}).value || '';
+  UI.search = q;
+  var box = document.getElementById('res');
+  if (!box) return;
+  q = q.trim().toLowerCase();
+  if (!q) { box.className = 'res'; box.innerHTML = ''; return; }
+  var hits = D.customers.filter(function (c) {
+    return (c.name || '').toLowerCase().indexOf(q) >= 0 ||
+      (c.contact || '').toLowerCase().indexOf(q) >= 0 ||
+      (c.phone || '').toLowerCase().indexOf(q) >= 0;
+  }).slice(0, 8);
+  box.className = 'res show';
+  if (!hits.length) { box.innerHTML = '<div class="no">没找到这位客户</div>'; return; }
+  box.innerHTML = hits.map(function (c) {
+    return '<div class="ri" data-act="detail" data-id="' + c.id + '"><b>' + esc(c.name) + '</b>' +
+      '<span class="m">' + esc(c.contact || DASH) + '</span><span class="end m">' + esc(c.stage) + '</span></div>';
+  }).join('');
+}
+
+/* ===================== 渲染入口 ===================== */
+function render() {
+  renderSide();
+  renderTop();
+  var s = calcAll();
+  var html = '';
+  if (UI.page === 'workbench') html = pgWork(s);
+  else if (UI.page === 'list') html = pgList(s);
+  else if (UI.page === 'detail') html = pgDetail(s);
+  else if (UI.page === 'remind') html = pgRemind(s);
+  else if (UI.page === 'board') html = pgBoard(s);
+  else if (UI.page === 'deals') html = pgDeals(s);
+  else if (UI.page === 'pay') html = pgPay(s);
+  else if (UI.page === 'review') html = pgReview(s);
+  else if (UI.page === 'lost') html = pgLost(s);
+  else if (UI.page === 'target') html = pgTarget(s);
+  else if (UI.page === 'data') html = pgData(s);
+  document.getElementById('content').innerHTML = html;
+}
+
+function goPage(p, push) {
+  UI.page = p;
+  if (p !== 'detail') UI.detail = null;
+  UI.search = '';
+  if (push !== false) {
+    try { history.pushState({page: p, detail: UI.detail}, ''); } catch (e) {}
+  }
+  document.getElementById('content').scrollTop = 0;
+  render();
+}
+
+/* ===================== 工作台 ===================== */
+function statCard(name, val, sub, ic, color, attrs) {
+  return '<div class="stat ' + (attrs ? 'link' : '') + '" ' + (attrs || '') + '>' +
+    '<div class="n">' + name + '</div><div class="ic">' + icon(ic) + '</div>' +
+    '<div class="v" style="color:' + (color || 'var(--ink)') + '">' + val + '</div>' +
+    '<div class="s">' + sub + '</div></div>';
+}
+
+function rowFollow(c, s) {
+  var t = s.t;
+  var dd = c.nextDate ? diffDays(t, c.nextDate) : null;
+  var tagHtml = dd === 0 ? tag('今天', 'amber') : dd > 0 ? tag('逾期 ' + dd + ' 天', 'red') : tag(fmtDate(c.nextDate), 'gray');
+  var lf = lastFollow(c);
+  var lfu = (c.followups || []).filter(function (f) { return f.date === lf; })[0];
+  return '<div class="lrow" data-act="detail" data-id="' + c.id + '">' +
+    '<div class="lr1"><b class="ell" style="max-width:150px">' + esc(c.name) + '</b>' + stageTag(c.stage) +
+    '<span class="small muted">' + esc(c.source) + '</span><span class="small muted">' + esc(c.owner || DASH) + '</span>' +
+    '<span class="end">' + tagHtml + '</span></div>' +
+    '<div class="lr2"><span>联系人 ' + esc(c.contact || DASH) + '</span><span>上次跟进 ' + fmtDate(lf) + '</span></div>' +
+    '<div class="lr3">' + (lfu ? esc(trunc(lfu.content, 40)) : '还没有跟进记录') + '</div></div>';
+}
+
+function pgWork(s) {
+  var h = '';
+  if (D.demo) {
+    h += '<div class="banner"><span>现在看到的是演示数据。熟悉之后到【数据管理】点【清空全部数据】，再录入自己的客户。</span><span class="sp"></span>' +
+      '<button class="btn sm" data-act="go" data-page="data">去清空</button></div>';
+  } else {
+    var days = D.lastBackup ? diffDays(s.t, String(D.lastBackup).slice(0, 10)) : null;
+    if (days === null || days > 7) {
+      h += '<div class="banner"><span>' + (days === null ? '还没备份过数据，建议现在就存一份备份。' : '已经 ' + days + ' 天没备份了，建议现在就存一份备份。') + '</span><span class="sp"></span>' +
+        '<button class="btn sm" data-act="exportBackup">现在备份</button></div>';
+    }
+  }
+
+  h += '<div class="stats">' +
+    statCard('客户总数', s.total, '已成交与流失', 'users', '', '') +
+    statCard('跟进中', s.following, '谈、报、需、初四个阶段', 'kanban', '', '') +
+    statCard('今日待跟进', s.todayList.length, '下次跟进就是今天', 'bell', 'var(--amber)', 'data-act="go" data-page="remind"') +
+    statCard('已逾期', s.overdue.length, '超过约定日期没跟', 'bell', 'var(--red)', 'data-act="go" data-page="remind"') +
+    statCard('预计成交额', money(s.expected), '按阶段折算', 'money', '', '') +
+    statCard('本月成交额', money(s.monthDeal), '本月成交日期合计', 'chart', 'var(--green)', '') +
+    statCard('成交率', s.closeRate === null ? DASH : s.closeRate + '%', '成交 ÷ 客户总数', 'target', '', '') +
+    '</div>';
+
+  var todo = s.overdue.concat(s.todayList);
+  h += '<div class="col2 sec" style="margin-top:12px">';
+  h += '<div class="card"><div class="cardhead"><h3>今日待跟进</h3><span class="sp"></span>' +
+    '<button class="btn sm" data-act="copyToday">' + icon('copy') + '复制清单</button>' +
+    '<button class="btn sm" data-act="go" data-page="remind">全部 ' + todo.length + ' 位</button></div>';
+  if (!todo.length) h += emptyBox('今天没有要跟的客户', '可以翻一翻沉默客户，主动约一下');
+  else {
+    h += todo.slice(0, 5).map(function (c) { return rowFollow(c, s); }).join('');
+    if (todo.length > 5) h += '<div class="pad small muted" style="padding:9px 14px">还有 ' + (todo.length - 5) + ' 位，点「全部 ' + todo.length + ' 位」去跟进提醒</div>';
+  }
+  h += '</div>';
+
+  h += '<div class="card"><div class="cardhead"><h3>今天的进度</h3></div><div class="pad">' +
+    '<div class="hstack" style="gap:14px">' + ringBox(s.progPct, 92) +
+    '<div style="font-size:12.5px;line-height:1.9;color:var(--gray)">逾期与今天一共 <b style="color:var(--ink)">' + s.progTotal + '</b> 位<br>已经打完 <b style="color:var(--ink)">' + s.doneCnt + '</b> 位</div></div>' +
+    (s.progTotal === 0 ? '<div class="small muted" style="margin-top:6px">今天没有要跟的客户</div>' : '') +
+    '</div><div class="cardhead" style="border-top:1px solid var(--line);border-bottom:0"><h3>近 7 天跟进</h3><span class="sp"></span><span class="tiny muted">共 ' + s.todayFollows.reduce(function (a, b) { return a + b.cnt; }, 0) + ' 次</span></div>' +
+    '<div class="pad" style="padding-top:0">' + barChart(s.todayFollows) + '</div></div>';
+  h += '</div>';
+
+  h += '<div class="col2">';
+  h += '<div class="card"><div class="cardhead"><h3>逾期预警</h3><span class="sp"></span><button class="btn sm" data-act="go" data-page="remind">看全部</button></div>';
+  var warn = s.overdue.slice(0, 5).map(function (c) {
+    return '<div class="lrow" data-act="detail" data-id="' + c.id + '"><div class="lr1"><b class="ell" style="max-width:140px">' + esc(c.name) + '</b>' +
+      '<span class="small muted">' + esc(c.contact || DASH) + '</span><span class="end">' + tag('逾期 ' + diffDays(s.t, c.nextDate) + ' 天', 'red') +
+      '<button class="btn sm" data-act="openFollow" data-id="' + c.id + '" style="margin-left:8px">记跟进</button></span></div></div>';
+  }).join('');
+  var silent = s.silent.slice(0, 3).map(function (c) {
+    return '<div class="lrow" data-act="detail" data-id="' + c.id + '"><div class="lr1"><b class="ell" style="max-width:140px">' + esc(c.name) + '</b>' +
+      '<span class="small muted">' + esc(c.contact || DASH) + '</span><span class="end">' + tag('沉默 ' + diffDays(s.t, lastContact(c)) + ' 天', 'gray') +
+      '<button class="btn sm" data-act="openFollow" data-id="' + c.id + '" style="margin-left:8px">记跟进</button></span></div></div>';
+  }).join('');
+  if (!warn && !silent) h += emptyBox('暂时没有逾期客户', '状态不错，继续保持');
+  else h += warn + silent;
+  h += '</div>';
+
+  h += '<div class="card"><div class="cardhead"><h3>客户来源分布</h3><span class="sp"></span><span class="tiny muted">共 ' + s.total + ' 位</span></div><div class="pad">';
+  if (!s.total) h += emptyBox('还没有客户');
+  else {
+    s.sourceStat.slice().sort(function (a, b) { return b.n - a.n; }).forEach(function (x) {
+      h += '<div style="margin-bottom:11px"><div class="hstack" style="font-size:12.5px;margin-bottom:4px"><span>' + x.name + '</span>' +
+        '<span class="end muted tiny">' + x.n + ' 位・' + (s.total ? Math.round(x.n / s.total * 100) : 0) + '%</span></div>' +
+        hbar(s.total ? x.n / s.total * 100 : 0, '#0f766e') + '</div>';
+    });
+  }
+  h += '</div></div></div>';
+  return h;
+}
+
+/* ===================== 客户列表 ===================== */
+function filteredList(s) {
+  var f = UI.filter, t = s.t;
+  var arr = D.customers.filter(function (c) {
+    if (f.stage !== '全部' && c.stage !== f.stage) return false;
+    if (f.source !== '全部' && c.source !== f.source) return false;
+    if (f.intent !== '全部' && c.intent !== f.intent) return false;
+    if (f.owner !== '全部' && c.owner !== f.owner) return false;
+    if (f.quick === 'overdue') return !!c.nextDate && diffDays(t, c.nextDate) > 0 && isActive(c);
+    if (f.quick === 'today') return c.nextDate === t && isActive(c);
+    if (f.quick === 'silent') return !c.nextDate && isActive(c) && diffDays(t, lastContact(c)) >= 14;
+    return true;
+  });
+  var k = UI.sort.k, dir = UI.sort.dir;
+  if (k) {
+    arr.sort(function (a, b) {
+      var va, vb;
+      if (k === 'name') { va = a.name; vb = b.name; return va.localeCompare(vb, 'zh') * dir; }
+      if (k === 'phone') { va = a.phone || ''; vb = b.phone || ''; return (va > vb ? 1 : va < vb ? -1 : 0) * dir; }
+      if (k === 'source') return (SOURCES.indexOf(a.source) - SOURCES.indexOf(b.source)) * dir;
+      if (k === 'stage') return (STAGES.indexOf(a.stage) - STAGES.indexOf(b.stage)) * dir;
+      if (k === 'intent') return (intentRank(a.intent) - intentRank(b.intent)) * dir;
+      if (k === 'amount') return ((a.amount || 0) - (b.amount || 0)) * dir;
+      if (k === 'owner') return (a.owner || '').localeCompare(b.owner || '', 'zh') * dir;
+      if (k === 'last') return (lastFollow(a) > lastFollow(b) ? 1 : lastFollow(a) < lastFollow(b) ? -1 : 0) * dir;
+      if (k === 'next') {
+        var x = a.nextDate || '9999-99-99', y = b.nextDate || '9999-99-99';
+        return (x > y ? 1 : x < y ? -1 : 0) * dir;
+      }
+      return 0;
+    });
+  } else {
+    arr.sort(function (a, b) { return cmpDefault(a, b, t); });
+  }
+  return arr;
+}
+
+function thCell(label, key, sortable) {
+  var ar = '';
+  if (sortable && UI.sort.k === key) ar = '<span class="ar">' + (UI.sort.dir > 0 ? '▲' : '▼') + '</span>';
+  return '<th ' + (sortable === false ? 'class="nos"' : 'data-act="sort" data-key="' + key + '"') + '>' + label + ar + '</th>';
+}
+
+function pgList(s) {
+  var t = s.t;
+  var owners = [];
+  D.customers.forEach(function (c) { if (c.owner && owners.indexOf(c.owner) < 0) owners.push(c.owner); });
+  var h = '<div class="card sec"><div class="filters">';
+  h += '<span class="small muted">阶段</span><select data-filter="stage"><option>全部</option>' + STAGES.map(function (x) { return '<option' + (UI.filter.stage === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select>';
+  h += '<span class="small muted">来源</span><select data-filter="source"><option>全部</option>' + SOURCES.map(function (x) { return '<option' + (UI.filter.source === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select>';
+  h += '<span class="small muted">意向度</span><select data-filter="intent"><option>全部</option>' + INTENTS.map(function (x) { return '<option' + (UI.filter.intent === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select>';
+  h += '<span class="small muted">负责人</span><select data-filter="owner"><option>全部</option>' + owners.map(function (x) { return '<option' + (UI.filter.owner === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>';
+  h += '<span style="width:6px"></span>';
+  h += ['overdue:已逾期', 'today:今天要跟', 'silent:沉默客户'].map(function (x) {
+    var k = x.split(':')[0];
+    return '<button class="chip ' + (UI.filter.quick === k ? 'on' : '') + '" data-act="quick" data-q="' + k + '">' + x.split(':')[1] + '</button>';
+  }).join('');
+  var arr = filteredList(s);
+  h += '<span class="end small muted">共 ' + arr.length + ' 位</span></div>';
+
+  if (!D.customers.length) {
+    h += emptyBox('还没有客户', '点右上角「新增客户」录第一位');
+    return h + '</div>';
+  }
+  if (!arr.length) {
+    h += emptyBox('没有符合条件的客户', '换个条件试试，或者清掉快捷筛选');
+    return h + '</div>';
+  }
+
+  var per = 20, pages = Math.ceil(arr.length / per);
+  if (UI.lp > pages) UI.lp = pages;
+  var rows = arr.slice((UI.lp - 1) * per, UI.lp * per);
+
+  h += '<div class="tw"><table><thead><tr>' +
+    thCell('客户名称', 'name') + thCell('电话', 'phone') + thCell('来源', 'source') + thCell('阶段', 'stage') +
+    thCell('意向度', 'intent') + thCell('意向金额', 'amount') + thCell('负责人', 'owner') +
+    thCell('上次跟进', 'last') + thCell('下次跟进', 'next') + '<th class="nos">操作</th></tr></thead><tbody>';
+  rows.forEach(function (c) {
+    var dd = c.nextDate ? diffDays(t, c.nextDate) : null;
+    var nextHtml = !c.nextDate ? '<span class="dash">' + DASH + '</span>' : dd === 0 ? tag('今天', 'amber') : dd > 0 ? tag('逾期 ' + dd + ' 天', 'red') : fmtDate(c.nextDate);
+    var silent = !c.nextDate && isActive(c) && diffDays(t, lastContact(c)) >= 14;
+    h += '<tr class="clickable" data-act="detail" data-id="' + c.id + '">' +
+      '<td><div class="nm"><span class="ell" style="max-width:150px;font-weight:600">' + esc(c.name) + '</span>' + (silent ? tag('沉默 ' + diffDays(t, lastContact(c)) + ' 天', 'gray') : '') + '</div>' +
+      '<div class="sub2">' + esc(c.contact || DASH) + '</div></td>' +
+      '<td class="nowrap">' + esc(c.phone || DASH) + '</td>' +
+      '<td class="nowrap">' + esc(c.source) + '</td>' +
+      '<td>' + stageTag(c.stage) + '</td>' +
+      '<td>' + intentTag(c.intent) + '</td>' +
+      '<td class="nowrap">' + money(c.amount) + '</td>' +
+      '<td class="nowrap">' + esc(c.owner || DASH) + '</td>' +
+      '<td class="nowrap">' + fmtDate(lastFollow(c)) + '</td>' +
+      '<td class="nowrap">' + nextHtml + '</td>' +
+      '<td class="nowrap"><button class="btn sm" data-act="openFollow" data-id="' + c.id + '">记跟进</button> ' +
+      '<button class="btn sm" data-act="detail" data-id="' + c.id + '">详情</button></td></tr>';
+  });
+  h += '</tbody></table></div>';
+  h += '<div class="pager"><span>第 ' + UI.lp + ' / ' + pages + ' 页</span>' +
+    '<button class="btn sm" data-act="pg" data-n="' + (UI.lp - 1) + '"' + (UI.lp <= 1 ? ' disabled' : '') + '>上一页</button>' +
+    '<button class="btn sm" data-act="pg" data-n="' + (UI.lp + 1) + '"' + (UI.lp >= pages ? ' disabled' : '') + '>下一页</button></div>';
+  return h + '</div>';
+}
+/* ===================== 客户详情 ===================== */
+function pgDetail(s) {
+  var c = null;
+  D.customers.forEach(function (x) { if (x.id === UI.detail) c = x; });
+  if (!c) return '<div class="card">' + emptyBox('这位客户不见了', '返回列表重新选一位') + '</div>';
+
+  var t = s.t;
+  var h = '<div style="margin-bottom:10px"><button class="btn sm" data-act="back">' + icon('back') + '返回</button></div>';
+
+  h += '<div class="card pad sec"><div class="hstack"><h2 style="margin:0;font-size:22px;font-weight:700">' + esc(c.name) + '</h2>' + intentTag(c.intent) + '</div>' +
+    '<div class="hstack small muted" style="margin-top:9px"><span>联系人 ' + esc(c.contact || DASH) + '</span><span>・</span><span>电话 ' + esc(c.phone || DASH) + '</span>' +
+    '<button class="btn sm" data-act="copyPhone" data-id="' + c.id + '">复制号码</button></div>' +
+    '<div class="hstack" style="margin-top:9px">' + stageTag(c.stage) + tag(c.source) + tag('负责人 ' + (c.owner || '未填'), 'gray') +
+    tag('建档 ' + fmtDate(c.created), 'gray') + tag('最近跟进 ' + fmtDate(lastFollow(c)), 'gray') + '</div></div>';
+
+  /* 阶段进度条 */
+  var idx = STAGES.indexOf(c.stage);
+  h += '<div class="card pad sec">';
+  if (c.stage === '已流失') {
+    h += '<div class="stagebar">' + STAGES.slice(0, 6).map(function (x) { return '<div class="sb gray">' + x + '</div>'; }).join('') +
+      '<div class="sb" style="flex:0 0 auto;border-color:#f3c9cb;background:#fef2f2;color:var(--red);font-weight:600">已流失</div></div>';
+    if (c.lost) h += '<div class="hstack small" style="margin-top:9px">' + tag('丢单原因：' + c.lost.reason, 'red') + tag('丢单金额 ' + money(c.lost.amount), 'gray') + tag('丢单日期 ' + fmtDate(c.lost.date), 'gray') + '</div>';
+  } else {
+    h += '<div class="stagebar">' + STAGES.slice(0, 6).map(function (x, i) {
+      return '<div class="sb ' + (i <= idx ? 'done' : '') + '">' + x + '</div>';
+    }).join('') + '</div>';
+  }
+  h += '</div>';
+
+  /* 五张小卡 */
+  var paidPct = dealAmt(c) ? Math.round(paidOf(c) / dealAmt(c) * 100) : null;
+  var createDays = diffDays(t, c.created);
+  var nd = c.nextDate ? diffDays(t, c.nextDate) : null;
+  var nextColor = nd === null ? 'var(--ink)' : nd === 0 ? 'var(--amber)' : nd > 0 ? 'var(--red)' : 'var(--ink)';
+  h += '<div class="kv sec">' +
+    '<div class="mini"><div class="n">意向金额</div><div class="v">' + money(c.amount) + '</div></div>' +
+    '<div class="mini"><div class="n">成交金额</div><div class="v" style="color:' + (c.deal ? 'var(--green)' : '#b9c0ca') + '">' + (c.deal ? money(dealAmt(c)) : DASH) + '</div></div>' +
+    '<div class="mini"><div class="n">下次跟进</div><div class="v" style="font-size:14px;color:' + nextColor + '">' + (c.nextDate ? fmtDate(c.nextDate) : DASH) + '</div></div>' +
+    '<div class="mini"><div class="n">已回款占比</div><div class="v" style="font-size:15px">' + (c.deal ? (paidPct + '%') : DASH) + '</div></div>' +
+    '<div class="mini"><div class="n">建档天数</div><div class="v" style="font-size:15px">' + (createDays >= 0 ? createDays + ' 天' : DASH) + '</div></div></div>';
+
+  /* 按钮 */
+  var mid;
+  if (c.stage === '已成交') mid = '<button class="btn green" data-act="openPay" data-id="' + c.id + '">记回款</button>';
+  else if (c.stage === '已流失') mid = '<button class="btn green" data-act="reactivate" data-id="' + c.id + '">重新激活</button>';
+  else mid = '<button class="btn green" data-act="openDeal" data-id="' + c.id + '">标记成交</button>';
+  h += '<div class="card pad sec"><div class="hstack">' +
+    '<button class="btn pri" data-act="openFollow" data-id="' + c.id + '">记一次跟进</button>' + mid +
+    '<button class="btn" data-act="openStage" data-id="' + c.id + '">改状态</button>' +
+    '<button class="btn" data-act="openCustomer" data-id="' + c.id + '">改资料</button>' +
+    '<button class="btn" data-act="openNext" data-id="' + c.id + '">改下次跟进</button>' +
+    '<span class="grow"></span><button class="btn danger" data-act="delCustomer" data-id="' + c.id + '">删除客户</button></div></div>';
+
+  /* 跟进记录 */
+  var fus = (c.followups || []).map(function (f, i) { return {f: f, i: i}; }).sort(function (a, b) { return a.f.date < b.f.date ? 1 : a.f.date > b.f.date ? -1 : b.i - a.i; });
+  h += '<div class="card sec"><div class="cardhead"><h3>跟进记录</h3><span class="sp"></span><span class="tiny muted">共 ' + fus.length + ' 条</span></div><div class="pad">';
+  if (!fus.length) h += '<div class="small muted">还没有跟进记录</div>';
+  else {
+    h += '<div class="timeline">';
+    fus.forEach(function (x) {
+      var f = x.f;
+      h += '<div class="tl"><div class="hstack">' + tag(f.method, 'pri') + '<span class="small muted">' + fmtDate(f.date) + '</span>' +
+        (f.next ? '<span class="small muted">・约下次：' + fmtDate(f.next) + '</span>' : '') +
+        '<span class="end"><button class="btn sm" data-act="editFollow" data-id="' + c.id + '" data-i="' + x.i + '">改</button> ' +
+        '<button class="btn sm" data-act="delFollow" data-id="' + c.id + '" data-i="' + x.i + '">删</button></span></div>' +
+        '<div style="margin-top:6px;font-size:13px;line-height:1.75;white-space:pre-wrap">' + esc(f.content) + '</div></div>';
+    });
+    h += '</div>';
+  }
+  h += '</div></div>';
+
+  /* 备注 */
+  h += '<div class="card sec"><div class="cardhead"><h3>备注</h3><span class="sp"></span><span class="tiny muted">移开光标自动保存</span></div>' +
+    '<div class="pad"><textarea class="note" data-note="' + c.id + '" maxlength="500" placeholder="点一下就能直接改，写点只有你知道的事">' + esc(c.note) + '</textarea></div></div>';
+  return h;
+}
+
+/* ===================== 跟进提醒 ===================== */
+function remindRow(c, s, group) {
+  var t = s.t;
+  var dd = c.nextDate ? diffDays(t, c.nextDate) : null;
+  var lastF = (c.followups || []).filter(function (f) { return f.date === lastFollow(c); })[0];
+  var h = '<div class="lrow" style="cursor:default;padding-left:12px"><div class="lr1">' +
+    '<span data-act="checkFollow" data-id="' + c.id + '" style="width:16px;height:16px;border:1px solid #cbd5d1;border-radius:4px;display:inline-block;flex:none;cursor:pointer;background:#fff"></span>' +
+    '<b class="ell" style="max-width:180px">' + esc(c.name) + '</b><span class="small muted">' + esc(c.contact || DASH) + '</span>' +
+    (group === 'overdue' ? tag('逾期 ' + dd + ' 天', 'red') : '') +
+    (c.intent === '高' ? tag('高意向', 'green') : '') +
+    '<span class="end"><span class="small muted">' + esc(c.phone || DASH) + '</span>' +
+    '<button class="btn sm" data-act="detail" data-id="' + c.id + '">详情</button>' +
+    '<button class="btn sm pri" data-act="openFollow" data-id="' + c.id + '">记跟进</button></span></div>' +
+    '<div class="lr2"><span>负责人 ' + esc(c.owner || DASH) + '</span><span>上次 ' + fmtDate(lastFollow(c)) + (lastF ? '・' + lastF.method : '') + '</span><span>意向 ' + money(c.amount) + '</span></div>' +
+    '<div class="lr3">' + (lastF ? esc(trunc(lastF.content, 40)) : '还没有跟进记录') + '</div></div>';
+  return h;
+}
+
+function pgRemind(s) {
+  var h = '<div class="stats five sec">' +
+    statCard('待跟进客户', s.overdue.length + s.todayList.length, '逾期加今天', 'users', '', '') +
+    statCard('今天已完成', s.doneCnt, '今天记过跟进', 'chart', 'var(--green)', '') +
+    statCard('已逾期', s.overdue.length, '过了约定日期', 'bell', 'var(--red)', '') +
+    statCard('今天要跟', s.todayList.length, '约定就是今天', 'bell', 'var(--amber)', '') +
+    statCard('未来三天', s.future.length, '明天起三天内', 'bell', '', '') + '</div>';
+
+  h += '<div class="card pad sec"><div class="hstack" style="gap:16px">' + ringBox(s.progPct, 84) +
+    '<div><div style="font-size:14px;font-weight:600">今天要跟 ' + s.progTotal + ' 位，还剩 ' + s.todoCnt + ' 位</div>' +
+    '<div class="small muted" style="margin-top:5px">已经打完 ' + s.doneCnt + ' 位・今天记了 ' + s.todayFollows[6].cnt + ' 次跟进</div></div>' +
+    '<span class="grow"></span><button class="btn sm" data-act="copyToday">' + icon('copy') + '复制今天的清单</button></div></div>';
+
+  var groups = [
+    {key: 'overdue', title: '已逾期', color: 'var(--red)', list: s.overdue},
+    {key: 'today', title: '今天要跟', color: 'var(--amber)', list: s.todayList},
+    {key: 'future', title: '未来三天', color: 'var(--gray)', list: s.future}
+  ];
+  var any = false;
+  groups.forEach(function (g) {
+    if (!g.list.length) return;
+    any = true;
+    h += '<div class="card sec"><div class="cardhead"><h3 style="color:' + g.color + '">' + g.title + '</h3><span class="small muted">' + g.list.length + ' 位</span></div>';
+    h += g.list.map(function (c) { return remindRow(c, s, g.key); }).join('');
+    h += '</div>';
+  });
+  if (!any) h += '<div class="card">' + emptyBox('都跟完了', '今天要做的事已经清空，去客户列表看看沉默客户') + '</div>';
+  return h;
+}
+
+/* ===================== 客户看板 ===================== */
+var BOARD_COLS = [
+  {key: 'new', label: '新客户', stages: ['新客户']},
+  {key: 'doing', label: '跟进中', stages: FOLLOW_STAGES},
+  {key: 'won', label: '已成交', stages: ['已成交']},
+  {key: 'lost', label: '已流失', stages: ['已流失']}
+];
+
+function boardCard(c, s) {
+  var t = s.t;
+  var dd = c.nextDate ? diffDays(t, c.nextDate) : null;
+  var marks = '';
+  if (isActive(c) && dd === 0) marks += tag('今天', 'amber');
+  if (isActive(c) && dd > 0) marks += tag('逾期 ' + dd + ' 天', 'red');
+  var right = c.stage === '已成交' && c.deal ? tag('已成交 ' + fmtDateShort(c.deal.date), 'green')
+    : c.stage === '已流失' && c.lost ? tag(c.lost.reason, 'gray') : '';
+  var amt = c.stage === '已成交' ? money(dealAmt(c)) : c.stage === '已流失' ? money(c.lost ? c.lost.amount : 0) : money(c.amount);
+  return '<div class="kcard" draggable="true" data-id="' + c.id + '" data-act="detail">' +
+    '<div class="kmore" data-act="kmenu" data-id="' + c.id + '">' + icon('dots') + '</div>' +
+    '<div class="kn"><span class="ell" style="max-width:100%">' + esc(c.name) + '</span></div>' +
+    '<div class="k1"><span class="ell">' + esc(c.contact || DASH) + '</span><span>' + esc(c.phone || DASH) + '</span></div>' +
+    '<div class="k2">' + stageTag(c.stage) + intentTag(c.intent) + tag(c.source, 'gray') + marks + '</div>' +
+    '<div class="k3">' + esc(c.owner || '未填负责人') + right + '<b>' + amt + '</b></div></div>';
+}
+
+function pgBoard(s) {
+  var h = '<div class="hstack sec"><span class="small muted">按住卡片拖到别的列就能改状态，拖到已成交或已流失会先让你填一下</span><span class="grow"></span>' +
+    '<button class="btn" data-act="go" data-page="list">切回列表视图</button></div>';
+  h += '<div class="kan">';
+  BOARD_COLS.forEach(function (col) {
+    var list = D.customers.filter(function (c) { return col.stages.indexOf(c.stage) >= 0; });
+    list.sort(function (a, b) { return cmpDefault(a, b, s.t); });
+    var sum = list.reduce(function (x, c) {
+      if (col.key === 'won') return x + dealAmt(c);
+      if (col.key === 'lost') return x + (c.lost ? Number(c.lost.amount) || 0 : 0);
+      return x + (Number(c.amount) || 0);
+    }, 0);
+    h += '<div class="kcol" data-col="' + col.key + '"><div class="khead"><b>' + col.label + '</b><span class="small muted">' + list.length + ' 位</span>' +
+      '<span class="co">合计<br>' + money(sum) + '</span></div><div class="kbody">';
+    if (!list.length) h += '<div class="empty" style="padding:24px 6px">这一列还没有客户</div>';
+    else h += list.map(function (c) { return boardCard(c, s); }).join('');
+    h += '</div></div>';
+  });
+  return h + '</div>';
+}
+/* ===================== 成交统计 ===================== */
+function wonSorted() {
+  return D.customers.filter(function (c) { return c.stage === '已成交'; }).sort(function (a, b) {
+    var x = a.deal ? a.deal.date : '', y = b.deal ? b.deal.date : '';
+    return x < y ? 1 : x > y ? -1 : 0;
+  });
+}
+
+function pgDeals(s) {
+  var h = '<div class="stats four sec">' +
+    statCard('总成交额', money(s.totalDeal), '全部成交合同', 'money', '', '') +
+    statCard('本月成交额', money(s.monthDeal), '本月成交日期', 'chart', 'var(--green)', '') +
+    statCard('成交客户数', s.wonCnt, '一共签了几家', 'users', '', '') +
+    statCard('成交率', s.closeRate === null ? DASH : s.closeRate + '%', '成交 ÷ 客户总数', 'target', '', '') + '</div>';
+
+  var list = wonSorted();
+  h += '<div class="card sec"><div class="cardhead"><h3>成交客户明细</h3><span class="sp"></span>' +
+    (list.length ? '<button class="btn sm" data-act="exportDeals">' + icon('down') + '导出 CSV</button>' : '') + '</div>';
+  if (!list.length) return h + emptyBox('还没有成交', '把谈得差不多的客户标成成交，这里就有数了') + '</div>';
+  h += '<div class="tw"><table><thead><tr><th class="nos">客户</th><th class="nos">来源</th><th class="nos">负责人</th><th class="nos">成交金额</th>' +
+    '<th class="nos">成交日期</th><th class="nos">已回款</th><th class="nos">成交备注</th></tr></thead><tbody>';
+  list.forEach(function (c) {
+    h += '<tr class="clickable" data-act="detail" data-id="' + c.id + '"><td><div class="ell" style="max-width:200px;font-weight:600">' + esc(c.name) + '</div><div class="sub2">' + esc(c.contact || DASH) + '</div></td>' +
+      '<td>' + esc(c.source) + '</td><td>' + esc(c.owner || DASH) + '</td>' +
+      '<td class="nowrap" style="color:var(--green);font-weight:600">' + money(dealAmt(c)) + '</td>' +
+      '<td class="nowrap">' + fmtDate(c.deal ? c.deal.date : '') + '</td>' +
+      '<td class="nowrap">' + money(paidOf(c)) + '</td>' +
+      '<td class="ell" style="max-width:200px">' + esc(c.deal && c.deal.note ? c.deal.note : DASH) + '</td></tr>';
+  });
+  h += '<tr class="sum"><td>合计 ' + list.length + ' 位</td><td></td><td></td><td>' + money(s.totalDeal) + '</td><td></td><td>' + money(s.paid) + '</td><td></td></tr>';
+  h += '</tbody></table></div></div>';
+  return h;
+}
+
+/* ===================== 回款台账 ===================== */
+function pgPay(s) {
+  var h = '<div class="stats five sec">' +
+    statCard('合同总额', money(s.totalDeal), '已成交合同合计', 'money', '', '') +
+    statCard('已回款', money(s.paid), '收到的钱', 'money', 'var(--green)', '') +
+    statCard('待回款', money(s.pending), '还没收到的', 'money', '', '') +
+    statCard('逾期未回', money(s.overdueAmt), '超过 30 天没齐', 'bell', 'var(--red)', '') +
+    statCard('回款率', s.colRate === null ? DASH : s.colRate + '%', '已回款 ÷ 合同总额', 'target', '', '') + '</div>';
+
+  if (s.needCollect.length) {
+    h += '<div class="card sec" style="border-color:#f3c9cb"><div class="cardhead"><h3 style="color:var(--red)">该催款了</h3>' +
+      '<span class="small muted">成交超过 30 天还没收齐</span><span class="sp"></span><span class="small" style="color:var(--red)">共 ' + s.needCollect.length + ' 家</span></div>';
+    s.needCollect.forEach(function (c) {
+      var od = diffDays(s.t, c.deal.date) - 30;
+      h += '<div class="lrow" style="cursor:default"><div class="lr1"><b class="ell" style="max-width:160px">' + esc(c.name) + '</b>' +
+        '<span class="small muted">' + esc(c.contact || DASH) + '</span><span class="small muted">' + esc(c.phone || DASH) + '</span>' +
+        tag('逾期 ' + od + ' 天', 'red') +
+        '<span class="end small muted">合同 ' + money(dealAmt(c)) + '・已回 ' + money(paidOf(c)) + '・还差 <b style="color:var(--red)">' + money(pendingOf(c)) + '</b></span>' +
+        '<button class="btn sm" data-act="openPay" data-id="' + c.id + '">记一笔回款</button></div></div>';
+    });
+    h += '</div>';
+  }
+
+  var list = wonSorted();
+  h += '<div class="card sec"><div class="cardhead"><h3>回款明细</h3><span class="sp"></span><span class="tiny muted">点一行可以展开每一笔</span></div>';
+  if (!list.length) return h + emptyBox('还没有成交', '成交之后的回款都会记在这里') + '</div>';
+  h += '<div class="tw"><table><thead><tr><th class="nos">客户</th><th class="nos">合同金额</th><th class="nos">已回款</th><th class="nos">待回款</th>' +
+    '<th class="nos" style="width:150px">回款进度</th><th class="nos">成交日期</th><th class="nos">最近回款</th><th class="nos">操作</th></tr></thead><tbody>';
+  list.forEach(function (c) {
+    var paid = paidOf(c), pend = pendingOf(c), p = dealAmt(c) ? Math.round(paid / dealAmt(c) * 100) : 0;
+    var lastP = '';
+    (c.payments || []).forEach(function (x) { if (!lastP || x.date > lastP) lastP = x.date; });
+    var open = UI.open === c.id;
+    h += '<tr class="clickable" data-act="togglePay" data-id="' + c.id + '"><td><div class="ell" style="max-width:190px;font-weight:600">' + esc(c.name) + '</div><div class="sub2">' + esc(c.contact || DASH) + '</div></td>' +
+      '<td class="nowrap">' + money(dealAmt(c)) + '</td><td class="nowrap" style="color:var(--green)">' + money(paid) + '</td>' +
+      '<td class="nowrap" style="color:' + (pend > 0 ? 'var(--red)' : 'var(--ink)') + '">' + money(pend) + '</td>' +
+      '<td><div class="hstack" style="gap:6px;flex-wrap:nowrap">' + hbar(p, pend > 0 ? '#0f766e' : '#16a34a') + '<span class="tiny nowrap" style="color:' + (pend > 0 ? 'var(--gray)' : 'var(--green)') + '">' + (pend > 0 ? p + '%' : '已回清') + '</span></div></td>' +
+      '<td class="nowrap">' + fmtDate(c.deal ? c.deal.date : '') + '</td>' +
+      '<td class="nowrap">' + (lastP ? fmtDate(lastP) : DASH) + '</td>' +
+      '<td class="nowrap"><button class="btn sm" data-act="openPay" data-id="' + c.id + '">记回款</button></td></tr>';
+    if (open) {
+      h += '<tr><td colspan="8" style="background:#fbfcfc"><div class="pad" style="padding:6px 4px">';
+      if (!c.payments || !c.payments.length) h += '<div class="small muted">还没有回款记录</div>';
+      else {
+        c.payments.forEach(function (x, i) {
+          h += '<div class="hstack small" style="padding:5px 0;border-bottom:1px solid #f2f3f4">' + tag('回款', 'green') +
+            '<span class="muted">' + fmtDate(x.date) + '</span><span>' + money(x.amount) + '</span>' +
+            '<span class="end"><button class="btn sm danger" data-act="delPay" data-id="' + c.id + '" data-i="' + i + '">删除</button></span></div>';
+        });
+        h += '<div class="hstack small muted" style="margin-top:8px">合计已回 <b style="color:var(--green);margin-left:4px">' + money(paid) + '</b></div>';
+      }
+      h += '</div></td></tr>';
+    }
+  });
+  h += '<tr class="sum"><td>合计 ' + list.length + ' 家</td><td>' + money(s.totalDeal) + '</td><td>' + money(s.paid) + '</td><td>' + money(s.pending) + '</td><td>' + (s.colRate === null ? DASH : s.colRate + '%') + '</td><td></td><td></td><td></td></tr>';
+  h += '</tbody></table></div></div>';
+  return h;
+}
+
+/* ===================== 分析复盘 ===================== */
+function monthMetrics(key) {
+  var res = {newC: 0, fu: 0, won: 0, wonAmt: 0, lost: 0, lostAmt: 0};
+  D.customers.forEach(function (c) {
+    if (monthKey(c.created) === key) res.newC++;
+    (c.followups || []).forEach(function (f) { if (monthKey(f.date) === key) res.fu++; });
+    if (c.deal && monthKey(c.deal.date) === key) { res.won++; res.wonAmt += dealAmt(c); }
+    if (c.lost && monthKey(c.lost.date) === key) { res.lost++; res.lostAmt += Number(c.lost.amount) || 0; }
+  });
+  return res;
+}
+function delta(cur, prev, moneyMode, invert) {
+  var d = cur - prev;
+  if (d === 0) return '<span class="tiny muted">持平</span>';
+  var good = invert ? d < 0 : d > 0;
+  var color = good ? 'var(--green)' : 'var(--red)';
+  var arrow = d > 0 ? '▲' : '▼';
+  var txt = moneyMode ? money(Math.abs(d)) : Math.abs(d);
+  return '<span class="tiny" style="color:' + color + '">' + arrow + ' ' + txt + '</span>';
+}
+
+function pgReview(s) {
+  var t = s.t, mk = t.slice(0, 7);
+  var h = '<div class="stats four sec">' +
+    statCard('预计成交额', money(s.expected), '按阶段折算', 'money', '', '') +
+    statCard('本月成交额', money(s.monthDeal), '本月成交日期', 'chart', 'var(--green)', '') +
+    statCard('本月新增客户', s.monthNew, '本月建档', 'users', '', '') +
+    statCard('本月丢单', money(s.monthLostAmt), s.monthLost.length + ' 家', 'lost', 'var(--red)', '') + '</div>';
+
+  h += '<div class="col2 sec">';
+  /* 漏斗 */
+  h += '<div class="card"><div class="cardhead"><h3>销售漏斗</h3><span class="sp"></span><span class="tiny muted">按人数算占比</span></div><div class="pad">';
+  var maxN = 1;
+  STAGES.slice(0, 6).forEach(function (x) {
+    var n = D.customers.filter(function (c) { return c.stage === x; }).length;
+    if (n > maxN) maxN = n;
+  });
+  STAGES.slice(0, 6).forEach(function (x, i) {
+    var n = D.customers.filter(function (c) { return c.stage === x; }).length;
+    h += '<div style="margin-bottom:10px"><div class="hstack small" style="margin-bottom:4px"><span>' + x + '</span>' +
+      '<span class="end muted tiny">' + n + ' 位・' + (s.total ? Math.round(n / s.total * 100) : 0) + '%</span></div>' +
+      hbar(n / maxN * 100, i === 5 ? '#16a34a' : '#0f766e') + '</div>';
+  });
+  var ln = s.lostCnt;
+  h += '<div><div class="hstack small" style="margin-bottom:4px"><span style="color:var(--gray)">已流失</span>' +
+    '<span class="end muted tiny">' + ln + ' 位・' + (s.total ? Math.round(ln / s.total * 100) : 0) + '%</span></div>' +
+    hbar(ln / maxN * 100, '#c2c8d0') + '</div>';
+  h += '<div class="tiny muted" style="margin-top:12px">七行人数加起来 = 客户总数 ' + s.total + ' 位</div></div></div>';
+
+  /* 商机管道 */
+  h += '<div class="card"><div class="cardhead"><h3>商机管道</h3></div><div class="pad">' +
+    '<div style="font-size:12px;color:var(--gray)">预计成交额</div><div style="font-size:28px;font-weight:700;margin-bottom:10px">' + money(s.expected) + '</div>';
+  var maxAmt = 1;
+  ['新客户', '初步接触', '需求确认', '报价', '谈判'].forEach(function (x) {
+    var a = D.customers.filter(function (c) { return c.stage === x; }).reduce(function (z, c) { return z + (Number(c.amount) || 0); }, 0);
+    if (a > maxAmt) maxAmt = a;
+  });
+  ['新客户', '初步接触', '需求确认', '报价', '谈判'].forEach(function (x) {
+    var cs = D.customers.filter(function (c) { return c.stage === x; });
+    var a = cs.reduce(function (z, c) { return z + (Number(c.amount) || 0); }, 0);
+    var d = Math.round(a * DISCOUNT[x]);
+    h += '<div style="margin-bottom:10px"><div class="hstack small" style="margin-bottom:4px"><span>' + x + '</span><span class="muted tiny">' + cs.length + ' 位</span>' +
+      '<span class="end tiny muted">意向 ' + money(a) + '・折算 <b style="color:var(--ink)">' + money(d) + '</b></span></div>' +
+      hbar(a / maxAmt * 100, '#0f766e') + '</div>';
+  });
+  h += '<div class="tiny muted" style="margin-top:10px;line-height:1.7">折算办法：新客户算一成，初步接触两成，需求确认四成，报价六成，谈判八成。没填意向金额的按零算。</div></div></div>';
+  h += '</div>';
+
+  /* 月度复盘 */
+  var key = monthShift(mk, UI.month);
+  var cur = monthMetrics(key), prev = monthMetrics(monthShift(key, -1));
+  h += '<div class="card sec"><div class="cardhead"><h3>月度复盘</h3><span class="tag gray">' + monthLabel(key) + '</span>' +
+    '<button class="btn sm" data-act="monthMove" data-n="-1">' + icon('left') + '</button>' +
+    '<button class="btn sm" data-act="monthMove" data-n="1"' + (UI.month >= 0 ? ' disabled' : '') + '>下个月</button>' +
+    '<span class="sp"></span><span class="tiny muted">和上个月比</span></div><div class="pad">';
+  h += '<div class="kv">';
+  h += '<div class="mini"><div class="n">新增客户</div><div class="v">' + cur.newC + ' 位</div><div class="small" style="margin-top:4px">' + delta(cur.newC, prev.newC) + '</div></div>';
+  h += '<div class="mini"><div class="n">跟进次数</div><div class="v">' + cur.fu + ' 次</div><div class="small" style="margin-top:4px">' + delta(cur.fu, prev.fu) + '</div></div>';
+  h += '<div class="mini"><div class="n">成交</div><div class="v" style="color:var(--green);font-size:15px">' + cur.won + ' 单・' + money(cur.wonAmt) + '</div><div class="small" style="margin-top:4px">' + delta(cur.won, prev.won) + '</div></div>';
+  h += '<div class="mini"><div class="n">丢单</div><div class="v" style="color:var(--red);font-size:15px">' + cur.lost + ' 单・' + money(cur.lostAmt) + '</div><div class="small" style="margin-top:4px">' + delta(cur.lost, prev.lost, false, true) + '</div></div>';
+  h += '</div></div></div>';
+
+  /* 来源转化率 */
+  h += '<div class="card sec"><div class="cardhead"><h3>各来源转化率</h3><span class="sp"></span><span class="tiny muted">按转化率从高到低</span></div><div class="tw"><table><thead><tr><th class="nos">来源</th><th class="nos">客户数</th><th class="nos">已成交</th><th class="nos">转化率</th><th class="nos">成交金额</th></tr></thead><tbody>';
+  var sortedSrc = s.sourceStat.slice().sort(function (a, b) {
+    if (a.rate === null && b.rate === null) return b.n - a.n;
+    if (a.rate === null) return 1;
+    if (b.rate === null) return -1;
+    return b.rate - a.rate;
+  });
+  sortedSrc.forEach(function (x) {
+    h += '<tr><td>' + esc(x.name) + '</td><td>' + x.n + ' 位</td><td>' + x.won + ' 位</td><td>' + (x.rate === null ? '<span class="dash">' + DASH + '</span>' : x.rate + '%') + '</td><td>' + (x.won ? money(x.amt) : DASH) + '</td></tr>';
+  });
+  h += '</tbody></table></div></div>';
+  return h;
+}
+/* ===================== 丢单复盘 ===================== */
+function lostStat() {
+  var res = REASONS.map(function (r) {
+    var cs = D.customers.filter(function (c) { return c.stage === '已流失' && c.lost && c.lost.reason === r; });
+    return {reason: r, n: cs.length, amt: cs.reduce(function (s, c) { return s + (Number(c.lost.amount) || 0); }, 0), list: cs};
+  });
+  return res;
+}
+
+function pgLost(s) {
+  var ls = lostStat();
+  var totalAmt = s.lostList.reduce(function (x, c) { return x + (c.lost ? Number(c.lost.amount) || 0 : 0); }, 0);
+  var top = null;
+  ls.forEach(function (x) {
+    if (x.n === 0) return;
+    if (!top || x.n > top.n || (x.n === top.n && x.amt > top.amt)) top = x;
+  });
+
+  var h = '<div class="stats four sec">' +
+    statCard('已流失客户', s.lostCnt, '一共丢了几家', 'lost', '', '') +
+    statCard('丢单金额合计', money(totalAmt), '丢掉的意向金额', 'money', 'var(--red)', '') +
+    statCard('最多的原因', '<span style="font-size:19px">' + (top ? esc(top.reason) : DASH) + '</span>', top ? top.n + ' 家' : '还没有丢单', 'review', '', '') +
+    statCard('本月丢单', money(s.monthLostAmt), s.monthLost.length + ' 家', 'lost', 'var(--red)', '') + '</div>';
+
+  if (top) {
+    h += '<div class="card pad sec" style="border-color:#f3c9cb"><div class="hstack" style="font-size:13.5px">' +
+      '<span style="color:var(--red);font-weight:600">丢单最多的是【' + esc(top.reason) + '】，' + top.n + ' 家，共 ' + money(top.amt) + '</span>' +
+      '<span class="grow"></span><button class="btn sm" data-act="go" data-page="list">看看这些客户</button></div></div>';
+  }
+
+  h += '<div class="col2">';
+  /* 丢单清单 */
+  h += '<div class="card"><div class="cardhead"><h3>丢单清单</h3><span class="sp"></span><span class="tiny muted">按丢单日期从新到旧</span></div>';
+  var list = s.lostList.slice().sort(function (a, b) {
+    var x = a.lost ? a.lost.date : '', y = b.lost ? b.lost.date : '';
+    return x < y ? 1 : x > y ? -1 : 0;
+  });
+  if (!list.length) h += emptyBox('还没有丢单', '丢了就记一笔，下次才知道怎么避');
+  list.forEach(function (c) {
+    var note = c.lost.note;
+    h += '<div class="lrow" style="cursor:default"><div class="lr1"><b class="ell" style="max-width:160px">' + esc(c.name) + '</b>' +
+      '<span class="small muted">' + esc(c.contact || DASH) + '</span>' + tag(c.lost.reason, 'red') +
+      '<span class="end small muted">' + fmtDate(c.lost.date) + '・跟进过 ' + (c.followups || []).length + ' 次</span></div>' +
+      '<div class="lr2"><span>丢单金额 <b style="color:var(--red)">' + money(c.lost.amount) + '</b></span><span>负责人 ' + esc(c.owner || DASH) + '</span></div>' +
+      '<div class="lr3" style="white-space:normal;line-height:1.6;margin-top:6px">' +
+      (note ? esc(note) : '<span class="small" style="color:#c2c8d0" data-act="writeNote" data-id="' + c.id + '">还没写复盘，点这里补一句</span>') + '</div>' +
+      '<div class="hstack" style="margin-top:8px"><button class="btn sm" data-act="writeNote" data-id="' + c.id + '">写复盘</button>' +
+      '<button class="btn sm" data-act="reactivate" data-id="' + c.id + '">重新激活</button></div></div>';
+  });
+  h += '</div>';
+
+  /* 丢在哪 */
+  h += '<div class="card"><div class="cardhead"><h3>丢在哪</h3><span class="sp"></span><span class="tiny muted">五个原因都列出来</span></div><div class="pad">';
+  var sorted = ls.slice().sort(function (a, b) { return b.n - a.n; });
+  var maxN = 1;
+  sorted.forEach(function (x) { if (x.n > maxN) maxN = x.n; });
+  sorted.forEach(function (x) {
+    h += '<div style="margin-bottom:11px"><div class="hstack small" style="margin-bottom:4px"><span>' + x.reason + '</span>' +
+      '<span class="end muted tiny">' + x.n + ' 家' + (x.n ? '・' + money(x.amt) : '') + '</span></div>' + hbar(x.n / maxN * 100, '#e5484d') + '</div>';
+  });
+  h += '</div></div></div>';
+  return h;
+}
+
+/* ===================== 销售目标 ===================== */
+function pgTarget(s) {
+  var mk = s.t.slice(0, 7);
+  var goal = D.targets[mk] || 0;
+  if (!goal) {
+    return '<div class="card pad" style="max-width:520px"><h3 style="margin:0 0 6px;font-size:15px">这个月还没设定目标</h3>' +
+      '<p class="small muted" style="margin:0 0 12px">定一个数，页面上就会显示做到哪了、还差多少。</p>' +
+      '<div class="hstack"><input class="in" id="tgoal" type="number" min="1" step="1" placeholder="比如 300000" style="max-width:220px">' +
+      '<button class="btn pri" data-act="setTarget">定下来</button></div></div>';
+  }
+
+  var pctDone = Math.round(s.monthDeal / goal * 100);
+  var left = Math.max(0, goal - s.monthDeal);
+  var day = parseInt(s.t.slice(8, 10), 10);
+  var totalDays = daysInMonth(parseInt(s.t.slice(0, 4), 10), parseInt(s.t.slice(5, 7), 10));
+  var pace = Math.round(s.monthDeal / day * totalDays);
+  var remainDays = totalDays - day + 1;
+  var perDay = left > 0 ? Math.ceil(left / remainDays) : 0;
+  var negAmt = D.customers.filter(function (c) { return c.stage === '谈判'; }).reduce(function (x, c) { return x + (Number(c.amount) || 0); }, 0);
+  var quoAmt = D.customers.filter(function (c) { return c.stage === '报价'; }).reduce(function (x, c) { return x + (Number(c.amount) || 0); }, 0);
+
+  var h = '<div class="stats five sec">' +
+    statCard('本月目标', money(goal), monthLabel(mk), 'target', '', '') +
+    statCard('已成交', money(s.monthDeal), '本月成交日期', 'money', 'var(--green)', '') +
+    statCard('完成度', pctDone + '%', '已成交 ÷ 目标', 'chart', pctDone >= 100 ? 'var(--green)' : '', '') +
+    statCard('还差多少', money(left), '目标减已成交', 'money', left > 0 ? 'var(--red)' : 'var(--green)', '') +
+    statCard('预计还能成交', money(s.expected), '按阶段折算', 'review', '', '') + '</div>';
+
+  h += '<div class="col2 sec"><div class="card"><div class="cardhead"><h3>这个月走到哪了</h3><span class="sp"></span>' +
+    '<button class="btn sm" data-act="openTarget">改目标</button></div><div class="pad">' +
+    '<div class="hstack" style="gap:18px">' + ringBox(Math.min(999, pctDone), 130, '') +
+    '<div style="font-size:12.5px;line-height:2">' +
+    '<div class="muted">目标 <b style="color:var(--ink);float:right;margin-left:18px">' + money(goal) + '</b></div>' +
+    '<div class="muted">已成交 <b style="color:var(--green);float:right;margin-left:18px">' + money(s.monthDeal) + '</b></div>' +
+    '<div class="muted">还差多少 <b style="color:var(--red);float:right;margin-left:18px">' + money(left) + '</b></div></div></div>' +
+    '<div class="small muted" style="margin-top:10px">' + money(s.monthDeal) + ' / ' + money(goal) + '</div>';
+
+  var tipCls = 'green', tipTxt;
+  if (s.monthDeal >= goal) { tipTxt = '这个月已经完成。'; }
+  else if (pace >= goal) { tipTxt = '照现在的速度，月底预计 ' + money(pace) + '，能完成。'; }
+  else { tipCls = 'red'; tipTxt = '照现在的速度，月底只能做到 ' + money(pace) + '，还差 ' + money(goal - pace) + '。'; }
+  h += '<div style="margin-top:10px;padding:9px 11px;border-radius:9px;font-size:12.5px;background:' + (tipCls === 'green' ? '#f0fdf4' : '#fef2f2') + ';color:' + (tipCls === 'green' ? '#15803d' : '#b02a2f') + '">' + tipTxt + '</div>';
+  h += '</div></div>';
+
+  h += '<div class="card"><div class="cardhead"><h3>缺口拆到每天</h3></div><div class="pad"><div class="kv" style="grid-template-columns:repeat(2,minmax(0,1fr))">' +
+    '<div class="mini"><div class="n">本月还剩几天（含今天）</div><div class="v">' + remainDays + ' 天</div></div>' +
+    '<div class="mini"><div class="n">每天需要成交</div><div class="v" style="color:var(--red)">' + money(perDay) + '</div></div>' +
+    '<div class="mini"><div class="n">谈判阶段意向合计</div><div class="v">' + money(negAmt) + '</div></div>' +
+    '<div class="mini"><div class="n">报价阶段意向合计</div><div class="v">' + money(quoAmt) + '</div></div></div>';
+  var hot = D.customers.filter(function (c) { return c.stage === '谈判' || c.stage === '报价'; })
+    .sort(function (a, b) { return (Number(b.amount) || 0) - (Number(a.amount) || 0); }).slice(0, 6);
+  if (hot.length) {
+    h += '<div class="small muted" style="margin:12px 0 6px">手上最近能成的，按意向金额从大到小</div>';
+    hot.forEach(function (c) {
+      h += '<div class="hstack small" style="padding:6px 0;border-bottom:1px solid #f2f3f4">' + stageTag(c.stage) +
+        '<span class="ell" style="max-width:150px">' + esc(c.name) + '</span><span class="muted">' + esc(c.owner || DASH) + '</span>' +
+        '<span class="end">' + money(c.amount) + '</span></div>';
+    });
+  }
+  h += '</div></div></div>';
+
+  h += '<div class="card sec"><div class="cardhead"><h3>近半年目标对照</h3><span class="sp"></span><span class="tiny muted">没设目标的月份用短横线</span></div><div class="tw"><table><thead><tr>' +
+    '<th class="nos">月份</th><th class="nos">目标</th><th class="nos">成交</th><th class="nos">完成度</th><th class="nos">差额</th></tr></thead><tbody>';
+  for (var i = 5; i >= 0; i--) {
+    var k = monthShift(mk, -i);
+    var m = monthMetrics(k);
+    var g = D.targets[k] || 0;
+    var pctv = g ? Math.round(m.wonAmt / g * 100) : null;
+    h += '<tr><td class="nowrap">' + k.slice(0, 4) + ' 年 ' + parseInt(k.slice(5, 7), 10) + ' 月</td><td>' + (g ? money(g) : '<span class="dash">' + DASH + '</span>') + '</td>' +
+      '<td>' + money(m.wonAmt) + '</td>' +
+      '<td>' + (pctv === null ? '<span class="dash">' + DASH + '</span>' : '<span style="color:' + (pctv >= 100 ? 'var(--green)' : 'var(--red)') + '">' + pctv + '%</span>') + '</td>' +
+      '<td>' + (g ? money(Math.max(0, g - m.wonAmt)) : '<span class="dash">' + DASH + '</span>') + '</td></tr>';
+  }
+  h += '</tbody></table></div></div>';
+  return h;
+}
+
+/* ===================== 数据管理 ===================== */
+function storageInfo(s) {
+  var str = '';
+  try { str = localStorage.getItem(KEY) || ''; } catch (e) {}
+  var size = str ? (new Blob([str]).size) : 0;
+  return {
+    cust: D.customers.length,
+    fu: D.customers.reduce(function (x, c) { return x + (c.followups || []).length; }, 0),
+    kb: (size / 1024).toFixed(1),
+    last: D.lastBackup
+  };
+}
+
+function pgData(s) {
+  var info = storageInfo(s);
+  var h = '<div class="card pad sec"><div class="cardhead" style="padding:0;border:0;margin-bottom:10px"><h3>存储占用</h3><span class="sp"></span>' +
+    tag(D.demo ? '当前是演示数据' : '当前是自己的数据', D.demo ? 'amber' : 'pri') + '</div>' +
+    '<div class="kv">' +
+    '<div class="mini"><div class="n">客户</div><div class="v">' + info.cust + ' 位</div></div>' +
+    '<div class="mini"><div class="n">跟进记录</div><div class="v">' + info.fu + ' 条</div></div>' +
+    '<div class="mini"><div class="n">数据大小</div><div class="v">' + info.kb + ' KB</div></div>' +
+    '<div class="mini" style="grid-column:span 2"><div class="n">上次备份</div><div class="v" style="font-size:14px">' +
+    (info.last ? esc(info.last) : '<span style="color:var(--red)">还没备份过</span>') + '</div></div></div></div>';
+
+  h += '<div class="card pad sec"><div class="hstack" style="gap:8px">' +
+    '<button class="btn pri" data-act="exportBackup">' + icon('down') + '导出备份</button>' +
+    '<button class="btn" data-act="importBackup">' + icon('up') + '导入备份</button>' +
+    '<button class="btn" data-act="exportCustomers">' + icon('down') + '导出全部客户 CSV</button>' +
+    '<span class="grow"></span>' +
+    '<button class="btn" data-act="demoReset">恢复演示数据</button>' +
+    '<button class="btn solid-danger" data-act="clearAll">清空全部数据</button></div>' +
+    '<div class="small muted" style="margin-top:10px;line-height:1.8">' +
+    '备份会把全部客户、跟进、成交、回款、目标和设置原样存成一个文件。导入备份是整体替换，不是合并；导入前会自动先存一份现在的数据。</div></div>';
+
+  h += '<div class="card pad sec"><h3 style="margin:0 0 8px;font-size:14.5px">换电脑怎么搬</h3>' +
+    '<div class="small muted" style="line-height:1.9">1. 旧电脑点【导出备份】，把文件存到 U 盘或网盘。<br>2. 新电脑打开同一个「客户跟进助手.html」，点【导入备份】选那个文件。<br>3. 导入完成后核对一下客户总数对不对。</div></div>';
+
+  h += '<div class="small muted" style="line-height:1.9;padding:4px 2px 0">数据只存在这台电脑的这个浏览器里。换浏览器、换电脑、清理浏览器数据之前，一定先导出备份。</div>';
+  return h;
+}
+/* ===================== 弹窗系统 ===================== */
+var MODAL = {ok: null, cancel: null, ctx: {}};
+
+function openModal(o) {
+  var m = document.getElementById('modal');
+  var foot = o.footer || ('<button class="btn" data-act="mclose">取消</button>' +
+    '<button class="btn ' + (o.okClass || 'pri') + '" data-act="mok">' + esc(o.okText || '确定') + '</button>');
+  m.innerHTML = '<div class="mask"></div><div class="mbox">' +
+    '<div class="mhead"><h3>' + esc(o.title) + '</h3><button class="x" data-act="mclose">' + icon('close') + '</button></div>' +
+    '<div class="mbody">' + o.body + '</div>' +
+    '<div class="mfoot">' + foot + '</div></div>';
+  m.className = 'modal show';
+  MODAL.ok = o.ok || null;
+  MODAL.cancel = o.cancel || null;
+  MODAL.ctx = o.ctx || {};
+  var first = m.querySelector('input,textarea');
+  if (first && first.focus) setTimeout(function () { try { first.focus(); } catch (e) {} }, 30);
+}
+function closeModal(isCancel) {
+  var m = document.getElementById('modal');
+  if (m) { m.className = 'modal'; m.innerHTML = ''; }
+  var cb = isCancel ? MODAL.cancel : null;
+  MODAL.ok = null; MODAL.cancel = null; MODAL.ctx = {};
+  if (cb) cb();
+}
+function val(id) { var el = document.getElementById(id); return el ? String(el.value || '') : ''; }
+function checked(id) { var el = document.getElementById(id); return !!(el && el.checked); }
+function setErr(id, msg) {
+  var e = document.getElementById('e_' + id);
+  if (e) e.textContent = msg || '';
+  var el = document.getElementById(id);
+  if (el && el.classList) { if (msg) el.classList.add('bad'); else el.classList.remove('bad'); }
+}
+function getC(id) {
+  var r = null;
+  D.customers.forEach(function (c) { if (c.id === id) r = c; });
+  return r;
+}
+function segRow(id, opts, cur, stacked) {
+  return '<div class="segbtns" data-seg="' + id + '"' + (stacked ? ' style="flex-direction:column;align-items:stretch"' : '') + '>' +
+    opts.map(function (o) {
+      return '<button type="button" class="seg ' + (o === cur ? 'on' : '') + '" data-act="seg" data-seg="' + id + '" data-val="' + esc(o) + '"' +
+        (stacked ? ' style="text-align:left;height:34px"' : '') + '>' + esc(o) + '</button>';
+    }).join('') + '</div><input type="hidden" id="' + id + '" value="' + esc(cur) + '">';
+}
+function fieldRow(id, label, inputHtml, req, errText) {
+  return '<div class="field"><label>' + label + (req ? '<span class="req">*</span>' : '') + '</label>' + inputHtml +
+    '<div class="err" id="e_' + id + '">' + (errText || '') + '</div></div>';
+}
+
+/* ===================== 新增 / 改资料 ===================== */
+function mCustomer(id) {
+  var c = id ? getC(id) : null;
+  var isNew = !c;
+  var owners = [];
+  D.customers.forEach(function (x) { if (x.owner && owners.indexOf(x.owner) < 0) owners.push(x.owner); });
+  var body = '<div class="two">' +
+    fieldRow('c_name', '客户名称', '<input class="in" id="c_name" maxlength="30" placeholder="店名、公司名或者人名" value="' + esc(c ? c.name : '') + '">', true) +
+    fieldRow('c_contact', '联系人', '<input class="in" id="c_contact" maxlength="20" placeholder="比如 白老板、李姐" value="' + esc(c ? c.contact : '') + '">') +
+    fieldRow('c_phone', '电话', '<input class="in" id="c_phone" maxlength="20" placeholder="选填，7 到 12 位数字" value="' + esc(c ? c.phone : '') + '">') +
+    fieldRow('c_source', '来源', '<select class="in" id="c_source">' + SOURCES.map(function (x) { return '<option' + (c && c.source === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select>') +
+    fieldRow('c_owner', '负责人', '<input class="in" id="c_owner" list="ownerList" maxlength="20" placeholder="选填" value="' + esc(c ? c.owner : '') + '"><datalist id="ownerList">' + owners.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist>') +
+    fieldRow('c_intent', '意向度', segRow('c_intent', INTENTS, c ? c.intent : '中')) +
+    fieldRow('c_stage', '阶段', '<select class="in" id="c_stage">' + STAGES.map(function (x) { return '<option' + (c && c.stage === x ? ' selected' : (isNew && x === '新客户' ? ' selected' : '')) + '>' + x + '</option>'; }).join('') + '</select>') +
+    fieldRow('c_amount', '意向金额（元）', '<input class="in" id="c_amount" type="number" min="0" step="1" placeholder="选填，整数" value="' + (c && c.amount !== null ? c.amount : '') + '">') +
+    fieldRow('c_next', '下次跟进日期', '<input class="in" id="c_next" type="date" max="' + todayStr() + '" value="' + esc(c ? c.nextDate : '') + '">') +
+    fieldRow('c_created', '建档日期', '<input class="in" id="c_created" type="date" max="' + todayStr() + '" value="' + esc(c ? c.created : todayStr()) + '">') +
+    '<div class="field" style="grid-column:1/-1"><label>备注</label><textarea class="in" id="c_note" maxlength="500" placeholder="选填，最多 500 字">' + esc(c ? c.note : '') + '</textarea><div class="err" id="e_c_note"></div></div>' +
+    '</div><div id="dupwarn"></div>';
+
+  openModal({
+    title: isNew ? '新增客户' : '改资料',
+    body: body,
+    okText: '保存',
+    ctx: {id: id, dupOk: false},
+    ok: function () {
+      var name = val('c_name').trim();
+      var phoneRaw = val('c_phone').trim();
+      var phone = phoneRaw.replace(/[\s\-－]/g, '');
+      var amt = val('c_amount').trim();
+      var created = val('c_created') || todayStr();
+      var next = val('c_next');
+      ['c_name', 'c_phone', 'c_amount', 'c_created', 'c_next'].forEach(function (x) { setErr(x, ''); });
+      var bad = false;
+      if (!name) { setErr('c_name', '客户名称得填一下'); bad = true; }
+      if (phoneRaw && !/^\d{7,12}$/.test(phone)) { setErr('c_phone', '电话看着不对，再核对一下'); bad = true; }
+      if (amt && (!/^\d+$/.test(amt) || Number(amt) < 0)) { setErr('c_amount', '意向金额要填非负整数'); bad = true; }
+      if (created > todayStr()) { setErr('c_created', '建档日期不能晚于今天'); bad = true; }
+      if (next && next < created) { /* 允许，不拦 */ }
+      if (bad) return false;
+
+      var dup = null;
+      D.customers.forEach(function (x) {
+        if (dup) return;
+        if (id && x.id === id) return;
+        if (x.name === name) dup = x;
+        else if (phone && x.phone && x.phone.replace(/[\s\-－]/g, '') === phone) dup = x;
+      });
+      if (dup && !MODAL.ctx.dupOk) {
+        document.getElementById('dupwarn').innerHTML =
+          '<div class="banner" style="margin:10px 0 0"><span>已经有一位同名（或同号码）的客户：' + esc(dup.name) + '（' + esc(dup.contact || '没填联系人') + '）</span>' +
+          '<span class="sp"></span><button class="btn sm" data-act="dupView" data-id="' + dup.id + '">去看那位</button>' +
+          '<button class="btn sm" data-act="dupSave">仍然新增</button></div>';
+        return false;
+      }
+
+      var target = id ? getC(id) : null;
+      if (!target) {
+        target = {
+          id: 'C' + pad3(D.seq++), name: '', contact: '', phone: '', source: '其他', owner: '', intent: '中',
+          stage: '新客户', amount: null, nextDate: '', note: '', created: todayStr(), followups: [], deal: null, payments: [], lost: null
+        };
+        D.customers.push(target);
+      }
+      target.name = name;
+      target.contact = val('c_contact').trim();
+      target.phone = phoneRaw;
+      target.source = val('c_source');
+      target.owner = val('c_owner').trim();
+      target.intent = val('c_intent') || '中';
+      target.stage = val('c_stage') || '新客户';
+      target.amount = amt === '' ? null : Math.round(Number(amt));
+      target.nextDate = next;
+      target.created = created;
+      target.note = val('c_note');
+      save();
+      closeModal(false);
+      toast(isNew ? '客户已添加' : '资料已保存');
+      if (target.stage === '已成交' && !target.deal) { mDeal(target.id); return false; }
+      if (target.stage === '已流失' && !target.lost) { mLost(target.id); return false; }
+      if (isNew) {
+        UI.page = 'list'; UI.detail = null;
+        try { history.pushState({page: 'list', detail: null}, ''); } catch (e) {}
+      }
+      render();
+      return false;
+    }
+  });
+}
+
+/* ===================== 记一次跟进 ===================== */
+function mFollow(id, idx, onCancel) {
+  var c = getC(id);
+  if (!c) return;
+  var old = (idx === undefined || idx === null) ? null : c.followups[idx];
+  var t = todayStr();
+  var keepIdx = (idx === undefined || idx === null) ? null : idx;
+  var d0 = old ? old.date : t;
+  var meth = old ? old.method : '电话';
+  var next0 = old ? old.next : '';
+  var body =
+    '<div class="two">' +
+    fieldRow('f_date', '跟进日期', '<input class="in" id="f_date" type="date" max="' + t + '" value="' + esc(d0) + '">', true) +
+    fieldRow('f_method', '跟进方式', segRow('f_method', METHODS, meth)) +
+    '</div>' +
+    fieldRow('f_content', '跟进内容', '<textarea class="in" id="f_content" maxlength="500" placeholder="聊了什么、对方什么态度、下一步做什么">' + esc(old ? old.content : '') + '</textarea>', true) +
+    '<div class="field"><label>下次跟进日期</label><div class="hstack" style="gap:8px">' +
+    '<input class="in" id="f_next" type="date" value="' + esc(next0) + '" style="flex:1;min-width:130px">' +
+    '<button class="btn sm" data-act="quickNext" data-n="1">明天</button>' +
+    '<button class="btn sm" data-act="quickNext" data-n="3">三天后</button>' +
+    '<button class="btn sm" data-act="quickNext" data-n="7">一周后</button>' +
+    '<button class="btn sm" data-act="quickNext" data-n="0">先不约</button></div>' +
+    '<div class="err" id="e_f_next"></div></div>' +
+    '<div class="tiny muted">保存后：加一条记录，把这位客户的下次跟进日期改成这里填的；还在「新客户」的会自动进到「初步接触」。</div>';
+
+  openModal({
+    title: old ? '改这条跟进' : '记一次跟进',
+    body: body,
+    okText: '保存',
+    ctx: {id: id, idx: keepIdx},
+    cancel: onCancel || null,
+    ok: function () {
+      var date = val('f_date') || t;
+      var content = val('f_content').trim();
+      setErr('f_content', ''); setErr('f_date', '');
+      if (!content) { setErr('f_content', '跟进内容得写一句'); return false; }
+      if (date > t) { setErr('f_date', '跟进日期不能选未来'); return false; }
+      var next = val('f_next');
+      var wasDue = !!(c.nextDate && (c.nextDate === t || diffDays(t, c.nextDate) > 0));
+      var rec = {date: date, method: val('f_method') || '电话', content: content, next: next, due: old ? old.due : wasDue};
+      if (keepIdx !== null) c.followups[keepIdx] = rec;
+      else c.followups.push(rec);
+      c.nextDate = next;
+      if (c.stage === '新客户') c.stage = '初步接触';
+      save();
+      closeModal(false);
+      toast(old ? '这条跟进已更新' : '已经记下这次跟进');
+      render();
+      return false;
+    }
+  });
+}
+
+/* ===================== 改下次跟进 ===================== */
+function mNext(id) {
+  var c = getC(id);
+  if (!c) return;
+  openModal({
+    title: '改下次跟进',
+    body: '<div class="field"><label>下次跟进日期</label><div class="hstack" style="gap:8px;flex-wrap:wrap">' +
+      '<input class="in" id="n_date" type="date" value="' + esc(c.nextDate) + '" style="flex:1;min-width:140px">' +
+      '<button class="btn sm" data-act="quickNext" data-n="1">明天</button>' +
+      '<button class="btn sm" data-act="quickNext" data-n="3">三天后</button>' +
+      '<button class="btn sm" data-act="quickNext" data-n="7">一周后</button>' +
+      '<button class="btn sm" data-act="quickNext" data-n="0">先不约</button></div>' +
+      '<div class="err" id="e_n_date"></div></div>',
+    okText: '保存',
+    ok: function () {
+      c.nextDate = val('n_date');
+      save(); closeModal(false); toast('下次跟进日期已更新'); render(); return false;
+    }
+  });
+}
+
+/* ===================== 标记成交 ===================== */
+function mDeal(id, onCancel) {
+  var c = getC(id);
+  if (!c) return;
+  var t = todayStr();
+  openModal({
+    title: '标记成交',
+    cancel: onCancel || null,
+    body: '<div class="two">' +
+      fieldRow('d_amount', '成交金额（元）', '<input class="in" id="d_amount" type="number" min="1" step="1" value="' + (c.amount ? c.amount : '') + '">', true) +
+      fieldRow('d_date', '成交日期', '<input class="in" id="d_date" type="date" value="' + t + '" max="' + t + '">', true) +
+      '</div>' +
+      fieldRow('d_note', '成交备注', '<textarea class="in" id="d_note" maxlength="200" placeholder="选填，比如分期、上线时间">' + '' + '</textarea>') +
+      '<div class="field"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="d_paid" data-act="togglePaid" style="width:15px;height:15px"> 已经收到一部分款</label>' +
+      '<div id="paidbox" style="display:none;margin-top:8px"><input class="in" id="d_paidamt" type="number" min="1" step="1" placeholder="已收金额"><div class="err" id="e_d_paidamt"></div></div></div>' +
+      '<div class="tiny muted">确定后阶段变成已成交，下次跟进日期会清空。</div>',
+    okText: '确定成交',
+    okClass: 'green',
+    ok: function () {
+      var amt = val('d_amount').trim();
+      var date = val('d_date') || t;
+      setErr('d_amount', ''); setErr('d_date', '');
+      if (!/^\d+$/.test(amt) || Number(amt) <= 0) { setErr('d_amount', '成交金额要大于零'); return false; }
+      if (date > t) { setErr('d_date', '成交日期不能选未来'); return false; }
+      var paidAmt = 0;
+      if (checked('d_paid')) {
+        var pv = val('d_paidamt').trim();
+        setErr('d_paidamt', '');
+        if (!/^\d+$/.test(pv) || Number(pv) <= 0) { setErr('d_paidamt', '已收金额要大于零'); return false; }
+        if (Number(pv) > Number(amt)) { setErr('d_paidamt', '已收金额不能超过成交金额'); return false; }
+        paidAmt = Number(pv);
+      }
+      c.stage = '已成交';
+      c.nextDate = '';
+      c.deal = {amount: Number(amt), date: date, note: val('d_note')};
+      if (paidAmt > 0) c.payments.push({date: date, amount: paidAmt});
+      save(); closeModal(false); toast('已标记成交'); render(); return false;
+    }
+  });
+}
+
+/* ===================== 丢单 ===================== */
+function mLost(id, onCancel) {
+  var c = getC(id);
+  if (!c) return;
+  var t = todayStr();
+  openModal({
+    title: '记一次丢单',
+    cancel: onCancel || null,
+    body: '<div class="field"><label>丢单原因<span class="req">*</span></label>' + segRow('l_reason', REASONS, c.lost ? c.lost.reason : REASONS[0]) + '<div class="err" id="e_l_reason"></div></div>' +
+      '<div class="two">' +
+      fieldRow('l_amount', '丢单金额（元）', '<input class="in" id="l_amount" type="number" min="0" step="1" value="' + (c.amount ? c.amount : '') + '">') +
+      fieldRow('l_date', '丢单日期', '<input class="in" id="l_date" type="date" value="' + t + '" max="' + t + '">') +
+      '</div>' +
+      fieldRow('l_note', '复盘备注', '<textarea class="in" id="l_note" maxlength="300" placeholder="建议写一句：下次怎么避免">' + '' + '</textarea>') +
+      '<div class="tiny muted">确定后阶段变成已流失，下次跟进日期会清空。</div>',
+    okText: '确定丢单',
+    okClass: 'solid-danger',
+    ok: function () {
+      var reason = val('l_reason');
+      if (REASONS.indexOf(reason) < 0) { setErr('l_reason', '得选一个丢单原因'); return false; }
+      var amt = val('l_amount').trim();
+      var date = val('l_date') || t;
+      setErr('l_amount', '');
+      if (amt && (!/^\d+$/.test(amt) || Number(amt) < 0)) { setErr('l_amount', '丢单金额要填非负整数'); return false; }
+      c.stage = '已流失';
+      c.nextDate = '';
+      if (c.deal) { c.deal = null; c.payments = []; }
+      c.lost = {reason: reason, amount: amt === '' ? 0 : Number(amt), date: date, note: val('l_note')};
+      save(); closeModal(false); toast('已记为丢单'); render(); return false;
+    }
+  });
+}
+
+/* ===================== 改状态 ===================== */
+function mStage(id) {
+  var c = getC(id);
+  if (!c) return;
+  openModal({
+    title: '改状态',
+    body: '<div class="field"><label>选一个阶段</label>' + segRow('s_stage', STAGES, c.stage, true) + '</div>' +
+      '<div class="tiny muted">选「已成交」会转到成交弹窗，选「已流失」会转到丢单弹窗。</div>',
+    okText: '确定',
+    ok: function () {
+      var st = val('s_stage');
+      closeModal(false);
+      if (st === '已成交') { mDeal(id); return false; }
+      if (st === '已流失') { mLost(id); return false; }
+      c.stage = st;
+      save(); toast('阶段已改成「' + st + '」'); render(); return false;
+    }
+  });
+}
+
+/* ===================== 记回款 ===================== */
+function mPay(id) {
+  var c = getC(id);
+  if (!c || !c.deal) return;
+  var pending = pendingOf(c);
+  if (pending <= 0) { toast('这家已经收齐了'); return; }
+  openModal({
+    title: '记一笔回款',
+    body: '<div class="two">' +
+      fieldRow('p_date', '回款日期', '<input class="in" id="p_date" type="date" value="' + todayStr() + '" max="' + todayStr() + '">') +
+      fieldRow('p_amount', '回款金额（元）', '<input class="in" id="p_amount" type="number" min="1" step="1" placeholder="最多 ' + pending + '">', true) +
+      '</div>' +
+      '<div class="hstack small muted">合同 ' + money(dealAmt(c)) + '・已回 ' + money(paidOf(c)) + '・还差 <b style="color:var(--red)">' + money(pending) + '</b>' +
+      '<span class="grow"></span><button class="btn sm" data-act="onePay" data-id="' + c.id + '">一次收齐</button></div>',
+    okText: '记下',
+    ok: function () {
+      var amt = val('p_amount').trim();
+      var date = val('p_date') || todayStr();
+      setErr('p_amount', '');
+      if (!/^\d+$/.test(amt) || Number(amt) <= 0) { setErr('p_amount', '回款金额要大于零'); return false; }
+      if (Number(amt) > pendingOf(c)) { setErr('p_amount', '最多还能收 ' + money(pendingOf(c))); return false; }
+      c.payments.push({date: date, amount: Number(amt)});
+      save(); closeModal(false); toast('回款已记下'); render(); return false;
+    }
+  });
+}
+
+/* ===================== 删除客户 ===================== */
+function mDel(id) {
+  var c = getC(id);
+  if (!c) return;
+  var fu = (c.followups || []).length;
+  var parts = [fu + ' 条跟进记录'];
+  if (c.deal) parts.push('成交记录');
+  if ((c.payments || []).length) parts.push(c.payments.length + ' 笔回款');
+  parts.push('所有资料');
+  openModal({
+    title: '删除客户',
+    body: '<div class="mtext">删除「' + esc(c.name) + '」会同时删掉它的' + parts.join('、') + '，删了找不回来。</div>',
+    okText: '删除',
+    okClass: 'solid-danger',
+    ok: function () {
+      D.customers = D.customers.filter(function (x) { return x.id !== id; });
+      save(); closeModal(false); toast('已删除');
+      UI.page = 'list'; UI.detail = null;
+      try { history.pushState({page: 'list', detail: null}, ''); } catch (e) {}
+      render(); return false;
+    }
+  });
+}
+
+/* ===================== 目标 / 复盘备注 / 看板菜单 ===================== */
+function mTarget() {
+  var mk = todayStr().slice(0, 7);
+  openModal({
+    title: '改本月目标',
+    body: '<div class="field"><label>本月目标金额（元）</label><input class="in" id="tg_amount" type="number" min="1" step="1" value="' + (D.targets[mk] || '') + '"><div class="err" id="e_tg_amount"></div></div>',
+    okText: '保存',
+    ok: function () {
+      var v = val('tg_amount').trim();
+      if (!/^\d+$/.test(v) || Number(v) <= 0) { setErr('tg_amount', '目标要填一个大于零的整数'); return false; }
+      D.targets[mk] = Number(v);
+      save(); closeModal(false); toast('本月目标已更新'); render(); return false;
+    }
+  });
+}
+function mWriteNote(id) {
+  var c = getC(id);
+  if (!c || !c.lost) return;
+  openModal({
+    title: '写复盘',
+    body: '<div class="field"><label>下次怎么避免</label><textarea class="in" id="w_note" maxlength="300" placeholder="比如：先问预算，再分层报价">' + esc(c.lost.note) + '</textarea></div>',
+    okText: '保存',
+    ok: function () {
+      c.lost.note = val('w_note');
+      save(); closeModal(false); toast('复盘已保存'); render(); return false;
+    }
+  });
+}
+function mKMenu(id) {
+  var c = getC(id);
+  if (!c) return;
+  openModal({
+    title: c.name,
+    body: '<div class="hstack" style="gap:8px;flex-wrap:wrap">' +
+      '<button class="btn" data-act="kdetail" data-id="' + c.id + '">看详情</button>' +
+      '<button class="btn" data-act="kstage" data-id="' + c.id + '">改状态</button>' +
+      '<button class="btn pri" data-act="kfollow" data-id="' + c.id + '">记跟进</button></div>' +
+      '<div class="small muted" style="margin-top:10px">不会拖卡片也没关系，从这里一样能改。</div>',
+    footer: '<button class="btn" data-act="mclose">关闭</button>'
+  });
+}
+function confirmBox(title, text, onOk, okText, danger) {
+  openModal({
+    title: title,
+    body: '<div class="mtext">' + text + '</div>',
+    okText: okText || '确定',
+    okClass: danger ? 'solid-danger' : 'pri',
+    ok: function () { onOk(); closeModal(false); return false; }
+  });
+}
+/* ===================== 打开详情 / 导航 ===================== */
+function openDetail(id) {
+  UI.detail = id;
+  UI.page = 'detail';
+  UI.search = '';
+  try { history.pushState({page: 'detail', detail: id}, ''); } catch (e) {}
+  document.getElementById('content').scrollTop = 0;
+  render();
+}
+
+/* ===================== 复制 ===================== */
+function copyText(text, okMsg) {
+  function fallback() {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    if (ok) toast(okMsg); else toast('复制没成功，请手动选中后复制', 'red');
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () { toast(okMsg); }, fallback);
+  } else {
+    fallback();
+  }
+}
+function todoText() {
+  var s = calcAll();
+  var list = s.overdue.concat(s.todayList);
+  if (!list.length) return '今天没有要跟的客户';
+  return list.map(function (c) {
+    var dd = c.nextDate ? diffDays(s.t, c.nextDate) : 0;
+    var lf = lastFollow(c);
+    var lfu = (c.followups || []).filter(function (f) { return f.date === lf; })[0];
+    return c.name + '｜' + (c.contact || '没填联系人') + '｜' + (c.phone || '没填电话') + '｜' +
+      (dd > 0 ? '逾期' + dd + '天' : '今天') + '｜' + (lfu ? trunc(lfu.content, 40) : '无跟进记录');
+  }).join('\n');
+}
+
+/* ===================== 文件导出 ===================== */
+function nowStamp() {
+  var d = new Date();
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+}
+function download(name, content, mime) {
+  try {
+    var blob = new Blob([content], {type: mime || 'text/plain;charset=utf-8'});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); if (a.parentNode) a.parentNode.removeChild(a); }, 600);
+  } catch (e) {
+    toast('导出失败，请换个浏览器再试', 'red');
+  }
+}
+function csvCell(v) {
+  var s = String(v === null || v === undefined ? '' : v);
+  if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+  return s;
+}
+function exportDealsCsv() {
+  var list = wonSorted();
+  if (!list.length) { toast('还没有成交可以导出'); return; }
+  var rows = [['客户', '联系人', '来源', '负责人', '成交金额', '成交日期', '已回款', '成交备注']];
+  list.forEach(function (c) {
+    rows.push([c.name, c.contact, c.source, c.owner, moneyPlain(dealAmt(c)), c.deal ? c.deal.date : '', moneyPlain(paidOf(c)), c.deal ? c.deal.note : '']);
+  });
+  var content = '\ufeff' + rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n');
+  download('成交明细_' + todayStr() + '.csv', content, 'text/csv;charset=utf-8');
+  toast('成交明细已导出');
+}
+function exportCustomersCsv() {
+  if (!D.customers.length) { toast('还没有客户可以导出'); return; }
+  var rows = [['编号', '客户名称', '联系人', '电话', '来源', '负责人', '意向度', '阶段', '意向金额', '下次跟进', '建档日期', '备注']];
+  D.customers.forEach(function (c) {
+    rows.push([c.id, c.name, c.contact, c.phone, c.source, c.owner, c.intent, c.stage,
+      c.amount === null ? '' : moneyPlain(c.amount), c.nextDate, c.created, c.note]);
+  });
+  var content = '\ufeff' + rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n');
+  download('客户资料_' + todayStr() + '.csv', content, 'text/csv;charset=utf-8');
+  toast('客户资料已导出');
+}
+function exportBackup(silent) {
+  D.lastBackup = nowStamp();
+  save();
+  var name = '客户跟进备份_' + D.lastBackup.slice(0, 10) + '_' + D.lastBackup.slice(11).replace(':', '-') + '.json';
+  download(name, JSON.stringify(D, null, 2), 'application/json');
+  if (!silent) toast('备份已导出：' + name);
+  render();
+}
+function autoBackupBefore() {
+  var name = '导入前自动备份_' + nowStamp().replace(' ', '_').replace(':', '-') + '.json';
+  download(name, JSON.stringify(D, null, 2), 'application/json');
+}
+
+/* ===================== 导入 ===================== */
+function doImport() {
+  var inp = document.createElement('input');
+  inp.type = 'file';
+  inp.accept = '.json,application/json';
+  inp.onchange = function () {
+    var file = inp.files && inp.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var obj = null;
+      try { obj = JSON.parse(String(reader.result)); } catch (e) { obj = null; }
+      if (!obj || obj.version !== 1 || !Array.isArray(obj.customers)) {
+        toast('这个文件不是客户跟进助手的备份', 'red');
+        return;
+      }
+      var n = obj.customers.length;
+      confirmBox('导入备份', '备份里有 ' + n + ' 位客户，导入会替换掉现在的全部数据。确定继续吗？', function () {
+        autoBackupBefore();
+        D = normalize(obj);
+        D.demo = !!obj.demo;
+        save();
+        UI.page = 'workbench'; UI.detail = null;
+        try { history.pushState({page: 'workbench', detail: null}, ''); } catch (e) {}
+        render();
+        toast('已导入 ' + D.customers.length + ' 位客户');
+      }, '确定导入');
+    };
+    reader.readAsText(file, 'utf-8');
+  };
+  inp.click();
+}
+
+/* ===================== 重新激活 ===================== */
+function doReactivate(c, toStage, silent) {
+  c.stage = toStage || '初步接触';
+  c.nextDate = todayStr();
+  c.lost = null;
+  c.followups.push({date: todayStr(), method: '其他', content: '重新激活', next: todayStr(), due: false});
+  save();
+  if (!silent) { toast('已重新激活'); render(); }
+}
+
+/* ===================== 看板移动 ===================== */
+function moveCard(id, col) {
+  var c = getC(id);
+  if (!c) return;
+  var isWon = c.stage === '已成交';
+  var isLost = c.stage === '已流失';
+  if (col === 'new') {
+    if (c.stage === '新客户') { render(); return; }
+    if (isWon) {
+      confirmBox('撤销成交', '撤销成交会同时删掉成交金额和回款记录，确定吗？', function () {
+        c.deal = null; c.payments = []; c.stage = '新客户'; save(); render();
+      }, '确定撤销', true);
+      return;
+    }
+    if (isLost) {
+      confirmBox('重新激活', '重新激活会把阶段改成「新客户」，清掉丢单信息，并加一条「重新激活」的跟进记录。', function () {
+        doReactivate(c, '新客户');
+      }, '重新激活');
+      return;
+    }
+    c.stage = '新客户'; save(); render(); return;
+  }
+  if (col === 'doing') {
+    if (FOLLOW_STAGES.indexOf(c.stage) >= 0) { render(); return; }
+    if (isWon) {
+      confirmBox('撤销成交', '撤销成交会同时删掉成交金额和回款记录，确定吗？', function () {
+        c.deal = null; c.payments = []; c.stage = '初步接触'; save(); render();
+      }, '确定撤销', true);
+      return;
+    }
+    if (isLost) {
+      confirmBox('重新激活', '重新激活会把阶段改成「初步接触」，清掉丢单信息，并加一条「重新激活」的跟进记录。', function () {
+        doReactivate(c, '初步接触');
+      }, '重新激活');
+      return;
+    }
+    c.stage = '初步接触'; save(); render(); return;
+  }
+  if (col === 'won') {
+    if (isWon) { render(); return; }
+    if (isLost) {
+      confirmBox('先重新激活', '这位客户现在算丢单，先激活再谈成交。', function () { doReactivate(c, '初步接触'); }, '重新激活');
+      return;
+    }
+    mDeal(id, function () { render(); });
+    return;
+  }
+  if (col === 'lost') {
+    if (isLost) { render(); return; }
+    if (isWon) {
+      confirmBox('改成丢单', '这位客户已经成交，改成丢单会把成交金额和回款记录一起清掉。确定吗？', function () {
+        mLost(id, function () { render(); });
+      }, '继续', true);
+      return;
+    }
+    mLost(id, function () { render(); });
+    return;
+  }
+}
+
+/* ===================== 事件 ===================== */
+function bindEvents() {
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest ? e.target.closest('[data-act]') : null;
+    if (!el) {
+      var res = document.getElementById('res');
+      if (res) res.className = 'res';
+      return;
+    }
+    var act = el.getAttribute('data-act');
+    var id = el.getAttribute('data-id');
+    var i;
+
+    switch (act) {
+      case 'go': goPage(el.getAttribute('data-page')); break;
+      case 'back': goPage('list'); break;
+      case 'detail': openDetail(id); break;
+      case 'addCust': mCustomer(); break;
+      case 'openCustomer': mCustomer(id); break;
+      case 'openFollow': mFollow(id); break;
+      case 'editFollow': mFollow(id, parseInt(el.getAttribute('data-i'), 10)); break;
+      case 'delFollow': {
+        var c0 = getC(id);
+        i = parseInt(el.getAttribute('data-i'), 10);
+        confirmBox('删除这条跟进', '删掉这条记录就找不回来了，确定吗？', (function (cid, ii) {
+          return function () {
+            var cx = getC(cid);
+            if (!cx) return;
+            cx.followups.splice(ii, 1);
+            save(); render(); toast('已删除一条跟进记录');
+          };
+        })(id, i), '删除', true);
+        break;
+      }
+      case 'openNext': mNext(id); break;
+      case 'openDeal': mDeal(id); break;
+      case 'openStage': mStage(id); break;
+      case 'openPay': mPay(id); break;
+      case 'delCustomer': mDel(id); break;
+      case 'reactivate': {
+        var cc = getC(id);
+        if (!cc) break;
+        confirmBox('重新激活', '把「' + esc(cc.name) + '」改成「初步接触」，下次跟进设为今天，清掉丢单信息，并记一条「重新激活」。', function () {
+          doReactivate(cc, '初步接触');
+        }, '重新激活');
+        break;
+      }
+      case 'writeNote': mWriteNote(id); break;
+      case 'openTarget': mTarget(); break;
+      case 'setTarget': {
+        var gv = val('tgoal').trim();
+        if (!/^\d+$/.test(gv) || Number(gv) <= 0) { toast('目标要填一个大于零的整数', 'red'); break; }
+        D.targets[todayStr().slice(0, 7)] = Number(gv);
+        save(); render(); toast('本月目标已定：' + money(gv));
+        break;
+      }
+      case 'copyToday': copyText(todoText(), '已复制 ' + (calcAll().overdue.length + calcAll().todayList.length) + ' 位客户'); break;
+      case 'copyPhone': {
+        var cp = getC(id);
+        if (!cp || !cp.phone) { toast('这位客户没填电话', 'red'); break; }
+        copyText(cp.phone, '号码已复制');
+        break;
+      }
+      case 'sort': {
+        var k = el.getAttribute('data-key');
+        if (UI.sort.k === k) {
+          if (UI.sort.dir === 1) UI.sort.dir = -1;
+          else { UI.sort.k = ''; UI.sort.dir = 1; }
+        } else { UI.sort.k = k; UI.sort.dir = 1; }
+        render();
+        break;
+      }
+      case 'quick': {
+        var q = el.getAttribute('data-q');
+        UI.filter.quick = UI.filter.quick === q ? '' : q;
+        UI.lp = 1;
+        render();
+        break;
+      }
+      case 'pg': {
+        var n = parseInt(el.getAttribute('data-n'), 10);
+        if (n > 0) { UI.lp = n; render(); }
+        break;
+      }
+      case 'checkFollow': mFollow(id, null, function () { render(); }); break;
+      case 'togglePay': UI.open = UI.open === id ? null : id; render(); break;
+      case 'delPay': {
+        var c2 = getC(id);
+        i = parseInt(el.getAttribute('data-i'), 10);
+        confirmBox('删除这笔回款', '删掉这笔回款，待回款会重新算，确定吗？', (function (cid, ii) {
+          return function () {
+            var cx = getC(cid);
+            if (!cx) return;
+            cx.payments.splice(ii, 1);
+            save(); render(); toast('已删除一笔回款');
+          };
+        })(id, i), '删除', true);
+        break;
+      }
+      case 'monthMove': {
+        var mv = parseInt(el.getAttribute('data-n'), 10);
+        UI.month = UI.month + mv;
+        if (UI.month > 0) UI.month = 0;
+        render();
+        break;
+      }
+      case 'exportDeals': exportDealsCsv(); break;
+      case 'exportBackup': exportBackup(); break;
+      case 'importBackup': doImport(); break;
+      case 'exportCustomers': exportCustomersCsv(); break;
+      case 'demoReset': {
+        confirmBox('恢复演示数据', '会用演示数据替换现在的全部数据，替换前会先自动备份一份。确定吗？', function () {
+          autoBackupBefore();
+          D = demoData();
+          D.demo = true;
+          save();
+          UI.page = 'workbench'; UI.detail = null;
+          try { history.pushState({page: 'workbench', detail: null}, ''); } catch (e) {}
+          render();
+          toast('已恢复演示数据');
+        }, '恢复演示');
+        break;
+      }
+      case 'clearAll': mClear(); break;
+      case 'kmenu': mKMenu(id); break;
+      case 'kdetail': closeModal(false); openDetail(id); break;
+      case 'kstage': closeModal(false); mStage(id); break;
+      case 'kfollow': closeModal(false); mFollow(id); break;
+      case 'seg': {
+        var g = el.getAttribute('data-seg');
+        var v = el.getAttribute('data-val');
+        var hidden = document.getElementById(g);
+        if (hidden) hidden.value = v;
+        var box = document.querySelector('.segbtns[data-seg="' + g + '"]');
+        if (box) {
+          Array.prototype.forEach.call(box.querySelectorAll('.seg'), function (b) {
+            if (b === el) b.classList.add('on'); else b.classList.remove('on');
+          });
+        }
+        break;
+      }
+      case 'quickNext': {
+        var nn = parseInt(el.getAttribute('data-n'), 10);
+        var inp = document.getElementById('f_next') || document.getElementById('n_date');
+        if (inp) inp.value = nn === 0 ? '' : addDays(todayStr(), nn);
+        break;
+      }
+      case 'togglePaid': {
+        var pb = document.getElementById('paidbox');
+        if (pb) pb.style.display = checked('d_paid') ? 'block' : 'none';
+        break;
+      }
+      case 'onePay': {
+        var pc = getC(id);
+        var pa = document.getElementById('p_amount');
+        if (pc && pa) pa.value = pendingOf(pc);
+        break;
+      }
+      case 'dupView': {
+        var did = id;
+        closeModal(true);
+        openDetail(did);
+        break;
+      }
+      case 'dupSave': {
+        MODAL.ctx.dupOk = true;
+        if (MODAL.ok) MODAL.ok();
+        break;
+      }
+      case 'mclose': closeModal(true); break;
+      case 'mok': {
+        var r = MODAL.ok ? MODAL.ok() : true;
+        if (r !== false) closeModal(false);
+        break;
+      }
+      default: break;
+    }
+  });
+
+  document.addEventListener('input', function (e) {
+    if (e.target && e.target.id === 'q') {
+      UI.search = e.target.value;
+      doSearch();
+    }
+  });
+
+  document.addEventListener('change', function (e) {
+    var el = e.target;
+    if (!el) return;
+    if (el.getAttribute && el.getAttribute('data-filter')) {
+      UI.filter[el.getAttribute('data-filter')] = el.value;
+      UI.lp = 1;
+      render();
+      return;
+    }
+    if (el.getAttribute && el.getAttribute('data-note')) {
+      var c = getC(el.getAttribute('data-note'));
+      if (c) { c.note = el.value; save(); toast('备注已保存'); }
+    }
+  });
+
+  /* 拖拽 */
+  var dragId = null;
+  document.addEventListener('dragstart', function (e) {
+    var card = e.target.closest ? e.target.closest('.kcard') : null;
+    if (!card) return;
+    dragId = card.getAttribute('data-id');
+    try { e.dataTransfer.setData('text/plain', dragId); e.dataTransfer.effectAllowed = 'move'; } catch (x) {}
+    var col = card.closest('.kcol');
+    if (col) col.classList.add('dragging');
+  });
+  document.addEventListener('dragend', function (e) {
+    Array.prototype.forEach.call(document.querySelectorAll('.kcol'), function (k) {
+      k.classList.remove('dragging'); k.classList.remove('over');
+    });
+    dragId = null;
+  });
+  document.addEventListener('dragover', function (e) {
+    var col = e.target.closest ? e.target.closest('.kcol') : null;
+    if (!col) return;
+    e.preventDefault();
+    try { e.dataTransfer.dropEffect = 'move'; } catch (x) {}
+    col.classList.add('over');
+  });
+  document.addEventListener('dragleave', function (e) {
+    var col = e.target.closest ? e.target.closest('.kcol') : null;
+    if (col && !col.contains(e.relatedTarget)) col.classList.remove('over');
+  });
+  document.addEventListener('drop', function (e) {
+    var col = e.target.closest ? e.target.closest('.kcol') : null;
+    if (!col) return;
+    e.preventDefault();
+    col.classList.remove('over');
+    var card = e.target.closest('.kcard');
+    var id = dragId || (card ? card.getAttribute('data-id') : null);
+    if (!id) {
+      try { id = e.dataTransfer.getData('text/plain'); } catch (x) {}
+    }
+    if (id) moveCard(id, col.getAttribute('data-col'));
+    dragId = null;
+  });
+
+  window.addEventListener('popstate', function (e) {
+    var st = e.state || {};
+    if (st.page === 'detail' && st.detail) {
+      UI.page = 'detail'; UI.detail = st.detail;
+    } else {
+      UI.page = st.page && PAGES[st.page] ? st.page : 'workbench';
+      UI.detail = null;
+    }
+    UI.search = '';
+    render();
+  });
+}
+
+/* ===================== 清空 ===================== */
+function mClear() {
+  openModal({
+    title: '清空全部数据',
+    body: '<div class="mtext">清空以后客户、跟进、成交、回款、目标全都没了，而且找不回来。<br>建议先点【导出备份】存一份。</div>' +
+      '<div class="field" style="margin-top:12px"><label>请在下面输入框里打「清空」两个字，确定按钮才能点</label>' +
+      '<input class="in" id="clr" placeholder="在这里打：清空"><div class="err" id="e_clr"></div></div>',
+    okText: '确定清空',
+    okClass: 'solid-danger',
+    ok: function () {
+      if (val('clr').trim() !== '清空') { setErr('clr', '要把「清空」两个字打进去'); return false; }
+      D = {version: 1, customers: [], targets: {}, seq: 1, lastBackup: '', demo: false};
+      save(); closeModal(false);
+      UI.page = 'workbench'; UI.detail = null;
+      try { history.pushState({page: 'workbench', detail: null}, ''); } catch (e) {}
+      render(); toast('数据已清空');
+      return false;
+    }
+  });
+}
+
+/* ===================== 启动 ===================== */
+function boot() {
+  loadAll();
+  var st = null;
+  try { st = history.state; } catch (e) { st = null; }
+  if (st && st.page === 'detail' && st.detail) {
+    UI.page = 'detail';
+    UI.detail = st.detail;
+  } else if (st && st.page && PAGES[st.page]) {
+    UI.page = st.page;
+    UI.detail = null;
+  } else {
+    UI.page = 'workbench';
+    UI.detail = null;
+  }
+  bindEvents();
+  render();
+  if (UI.broken) {
+    toast('数据读取失败，原文件已另存，请到数据管理导出备份', 'red');
+  }
+}
+
+if (typeof document !== 'undefined' && typeof window !== 'undefined') {
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+}
+</script>
+</body>
+</html>
